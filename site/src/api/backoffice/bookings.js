@@ -1,7 +1,11 @@
 // Standalone stub for backoffice bookings API with interactive demo state
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { isUnreachable, withBookingsFallback } from "@/api/joorchin.js";
 import { addDays, todayKey } from "@/lib/fa.js";
+=======
+import { getBackend, isUnreachable } from "@/api/joorchin.js";
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 import { getBackend, isUnreachable } from "@/api/joorchin.js";
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
@@ -212,17 +216,23 @@ const demoRescheduleBooking = async (id, { newSlotId } = {}) => {
  * showing invented appointments.
  */
 <<<<<<< HEAD
+<<<<<<< HEAD
 const idOf = (v) => (v && typeof v === "object" ? String(v._id ?? v.id ?? "") : String(v ?? ""));
 
 async function staffCall(pluginRun, entitiesRun, fallback) {
   try {
     return await withBookingsFallback(pluginRun, entitiesRun);
 =======
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 async function staffCall(run, fallback) {
   const client = await getBackend();
   if (!client) return fallback();
   try {
     return await run(client);
+<<<<<<< HEAD
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
   } catch (error) {
     if (isUnreachable(error)) return fallback();
@@ -233,6 +243,7 @@ async function staffCall(run, fallback) {
 export const getCalendar = ({ from, to, resourceId } = {}) =>
   staffCall(
     (client) => client.bookings.getCalendar({ from, to, resourceId }),
+<<<<<<< HEAD
 <<<<<<< HEAD
     async (client) => {
       const fromMs = from ? new Date(from).getTime() : -Infinity;
@@ -254,6 +265,8 @@ export const getCalendar = ({ from, to, resourceId } = {}) =>
     },
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoCalendar({ from, to, resourceId }),
   );
 
@@ -261,7 +274,10 @@ export const confirmBooking = (id) =>
   staffCall(
     (client) => client.bookings.confirmBooking(id),
 <<<<<<< HEAD
+<<<<<<< HEAD
     (client) => client.entities.booking.update(id, { status: "confirmed" }),
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoConfirmBooking(id),
@@ -271,7 +287,10 @@ export const completeBooking = (id) =>
   staffCall(
     (client) => client.bookings.completeBooking(id),
 <<<<<<< HEAD
+<<<<<<< HEAD
     (client) => client.entities.booking.update(id, { status: "completed", completedAt: new Date().toISOString() }),
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoCompleteBooking(id),
@@ -281,7 +300,10 @@ export const noShowBooking = (id) =>
   staffCall(
     (client) => client.bookings.noShowBooking(id),
 <<<<<<< HEAD
+<<<<<<< HEAD
     (client) => client.entities.booking.update(id, { status: "no_show", noShowAt: new Date().toISOString() }),
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoNoShowBooking(id),
@@ -292,6 +314,7 @@ export const cancelBooking = (id, input) => {
   return staffCall(
     (client) => client.bookings.cancelBooking(id, payload),
 <<<<<<< HEAD
+<<<<<<< HEAD
     (client) =>
       client.entities.booking.update(id, {
         status: "cancelled",
@@ -301,6 +324,8 @@ export const cancelBooking = (id, input) => {
       }),
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoCancelBooking(id),
   );
 };
@@ -308,6 +333,7 @@ export const cancelBooking = (id, input) => {
 export const rescheduleBooking = (id, input = {}) =>
   staffCall(
     (client) => client.bookings.rescheduleBooking(id, input),
+<<<<<<< HEAD
 <<<<<<< HEAD
     async (client) => {
       const slot = await client.entities.booking_slot.get(input.newSlotId);
@@ -319,6 +345,8 @@ export const rescheduleBooking = (id, input = {}) =>
         status: "confirmed",
       });
     },
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => demoRescheduleBooking(id, input),
@@ -334,7 +362,10 @@ export const createService = (body) =>
   staffCall(
     (client) => client.backoffice.plugin("bookings").action("services", { method: "POST", body }),
 <<<<<<< HEAD
+<<<<<<< HEAD
     (client) => client.entities.booking_service.create(body),
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => ({ ok: true }),
@@ -343,6 +374,7 @@ export const createService = (body) =>
 export const updateService = (id, body) =>
   staffCall(
     (client) => client.backoffice.plugin("bookings").action(`services/${encodeURIComponent(id)}`, { method: "PUT", body }),
+<<<<<<< HEAD
 <<<<<<< HEAD
     (client) => client.entities.booking_service.update(id, body),
     () => ({ ok: true }),
@@ -422,12 +454,17 @@ export const generateSlots = (input) =>
     (client) => client.bookings.generateSlots(input),
     (client) => generateEntitySlots(client, input),
 =======
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => ({ ok: true }),
   );
 
 export const generateSlots = (input) =>
   staffCall(
     (client) => client.bookings.generateSlots(input),
+<<<<<<< HEAD
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
     () => ({ ok: true, count: 0 }),
   );

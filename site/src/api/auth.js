@@ -4,6 +4,7 @@
  * The SDK owns the tokens: it persists the access token under
  * `joorchin_token_<appId>`, refreshes it on a 401 and attaches it to every
 <<<<<<< HEAD
+<<<<<<< HEAD
  * authenticated request.
  */
 import { APP_ID, getBackend, hasSession, statusOf } from "@/api/joorchin.js";
@@ -17,6 +18,8 @@ function notifyAuthChange() {
   }
 }
 =======
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
  * authenticated request. Nothing here needs to build headers for the SDK — these
  * helpers exist for React Query keys (which must change when the identity
  * changes) and for the staff sign-in UI.
@@ -24,6 +27,9 @@ function notifyAuthChange() {
 import { APP_ID, getBackend, hasSession } from "@/api/joorchin.js";
 
 const tokenKey = APP_ID ? `joorchin_token_${APP_ID}` : null;
+<<<<<<< HEAD
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 
 export function getToken() {
@@ -51,6 +57,7 @@ export function getSession() {
 
 export const isSignedIn = hasSession;
 
+<<<<<<< HEAD
 <<<<<<< HEAD
 /** Current signed-in user profile (`client.auth.me()`), or `null` for guests. */
 export async function getMe() {
@@ -101,6 +108,8 @@ export async function loginCustomerWithPassword(phone, password) {
 
 =======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 /** Staff sign-in step 1: send an OTP to a phone that belongs to this site's team. */
 export async function requestStaffOtp(phone) {
   const client = await getBackend();
@@ -113,9 +122,13 @@ export async function loginStaff(phone, code) {
   const client = await getBackend();
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
 <<<<<<< HEAD
+<<<<<<< HEAD
   const res = await client.auth.loginStaffViaPhoneOtp(phone, code);
   notifyAuthChange();
   return res;
+=======
+  return client.auth.loginStaffViaPhoneOtp(phone, code);
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
   return client.auth.loginStaffViaPhoneOtp(phone, code);
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
@@ -126,9 +139,13 @@ export async function loginStaffWithPassword(phone, password) {
   const client = await getBackend();
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
 <<<<<<< HEAD
+<<<<<<< HEAD
   const res = await client.auth.loginStaffWithPassword(phone, password);
   notifyAuthChange();
   return res;
+=======
+  return client.auth.loginStaffWithPassword(phone, password);
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 =======
   return client.auth.loginStaffWithPassword(phone, password);
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
@@ -136,6 +153,7 @@ export async function loginStaffWithPassword(phone, password) {
 
 export async function signOut() {
   const client = await getBackend();
+<<<<<<< HEAD
 <<<<<<< HEAD
   if (client) {
     try {
@@ -146,11 +164,16 @@ export async function signOut() {
   }
   notifyAuthChange();
 =======
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
   if (!client) return;
   try {
     await client.auth.logout();
   } catch {
     // The local session is cleared by the SDK either way.
   }
+<<<<<<< HEAD
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 }

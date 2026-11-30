@@ -1,5 +1,6 @@
 /**
 <<<<<<< HEAD
+<<<<<<< HEAD
  * Staff reads/writes of plugin rows through the back-office transport, falling
  * back to `client.entities` when the `bookings` plugin is not installed on the
  * Joorchin app (e.g. models seeded directly from `models.json`).
@@ -59,6 +60,8 @@ export const staffSaveSettings = (body) =>
     },
   );
 =======
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
  * Staff reads/writes of plugin rows through the back-office transport, so the
  * signed-in staff token is used (the visitor seam sends the visitor session and
  * is refused for staff-only rows such as clients, schedules and time off).
@@ -87,4 +90,7 @@ export const staffRemove = async (entity, id) => (await staffPlugin()).records(e
 
 export const staffSaveSettings = async (body) =>
   (await staffPlugin()).action("settings", { method: "PUT", body });
+<<<<<<< HEAD
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
+=======
 >>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
