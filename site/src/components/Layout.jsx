@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-<<<<<<< HEAD
-<<<<<<< HEAD
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, X, Phone, MapPin, Clock, CalendarPlus, ArrowLeft, User, UserCheck, LogOut } from "lucide-react";
 import { Btn, Container, Wordmark, InstagramIcon, TelegramIcon, WhatsappIcon, useDialogFocusTrap } from "@/components/salon/ui.jsx";
@@ -21,15 +19,6 @@ function useAuthStatus() {
   }, []);
   return signedIn;
 }
-=======
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Menu, X, Phone, MapPin, Clock, CalendarPlus, ArrowLeft } from "lucide-react";
-import { Btn, Container, Wordmark, InstagramIcon, TelegramIcon, WhatsappIcon, useDialogFocusTrap } from "@/components/salon/ui.jsx";
-import { brand, contact, nav } from "@/content/salon.js";
-import { cn } from "@/lib/utils";
-
-const HIDE_STICKY = /^\/(book|bookings|salon)(\/|$)/;
->>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 
 function ProfileStatusIcon({ signedIn, className }) {
   const Icon = signedIn ? UserCheck : User;
@@ -46,15 +35,6 @@ function ProfileStatusIcon({ signedIn, className }) {
     </span>
   );
 }
-=======
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Menu, X, Phone, MapPin, Clock, CalendarPlus, ArrowLeft } from "lucide-react";
-import { Btn, Container, Wordmark, InstagramIcon, TelegramIcon, WhatsappIcon, useDialogFocusTrap } from "@/components/salon/ui.jsx";
-import { brand, contact, nav } from "@/content/salon.js";
-import { cn } from "@/lib/utils";
-
-const HIDE_STICKY = /^\/(book|bookings|salon)(\/|$)/;
->>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 
 const HIDE_STICKY = /^\/(book|bookings|salon)(\/|$)/;
 
@@ -256,26 +236,8 @@ function Header() {
             ))}
           </ul>
         </nav>
-<<<<<<< HEAD
-<<<<<<< HEAD
         <div className="flex items-center gap-2.5">
           <ProfileMenu signedIn={signedIn} />
-=======
-=======
->>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
-        <div className="flex items-center gap-3">
-          <a
-            href={`tel:${contact.phone}`}
-            aria-label={`تماس تلفنی: ${contact.phoneDisplay}`}
-            className="hidden items-center gap-2 rounded-full border border-ivory-300 bg-ivory-50/80 px-3.5 py-2 text-xs font-bold text-forest-900 transition-colors hover:border-brass-500 xl:inline-flex"
-          >
-            <Phone className="size-3.5 text-brass-600" aria-hidden />
-            <span dir="ltr" className="num">{contact.phoneDisplay}</span>
-          </a>
-<<<<<<< HEAD
->>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
-=======
->>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
           {/* Shown only at lg+ so sm..lg does not duplicate StickyBook */}
           <Btn to="/book" size="sm" className="hidden lg:inline-flex lg:h-11 lg:px-6">
             <CalendarPlus className="size-4" aria-hidden /> رزرو نوبت
