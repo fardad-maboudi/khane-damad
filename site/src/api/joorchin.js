@@ -103,6 +103,7 @@ export function isUnreachable(error) {
   return status === 0 || status === 502 || status === 503 || status === 504;
 }
 
+<<<<<<< HEAD
 let bookingsPluginMissing = false;
 
 /**
@@ -129,6 +130,8 @@ export async function withBookingsFallback(pluginFn, entitiesFn) {
   }
 }
 
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 /** A signed-in session exists (access token persisted by the SDK). */
 export function hasSession() {
   try {

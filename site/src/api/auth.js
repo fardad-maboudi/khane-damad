@@ -3,6 +3,7 @@
  *
  * The SDK owns the tokens: it persists the access token under
  * `joorchin_token_<appId>`, refreshes it on a 401 and attaches it to every
+<<<<<<< HEAD
  * authenticated request.
  */
 import { APP_ID, getBackend, hasSession, statusOf } from "@/api/joorchin.js";
@@ -15,6 +16,15 @@ function notifyAuthChange() {
     window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
   }
 }
+=======
+ * authenticated request. Nothing here needs to build headers for the SDK — these
+ * helpers exist for React Query keys (which must change when the identity
+ * changes) and for the staff sign-in UI.
+ */
+import { APP_ID, getBackend, hasSession } from "@/api/joorchin.js";
+
+const tokenKey = APP_ID ? `joorchin_token_${APP_ID}` : null;
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 
 export function getToken() {
   if (!tokenKey) return null;
@@ -41,6 +51,7 @@ export function getSession() {
 
 export const isSignedIn = hasSession;
 
+<<<<<<< HEAD
 /** Current signed-in user profile (`client.auth.me()`), or `null` for guests. */
 export async function getMe() {
   if (!hasSession()) return null;
@@ -88,6 +99,8 @@ export async function loginCustomerWithPassword(phone, password) {
   return res;
 }
 
+=======
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 /** Staff sign-in step 1: send an OTP to a phone that belongs to this site's team. */
 export async function requestStaffOtp(phone) {
   const client = await getBackend();
@@ -99,22 +112,31 @@ export async function requestStaffOtp(phone) {
 export async function loginStaff(phone, code) {
   const client = await getBackend();
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
+<<<<<<< HEAD
   const res = await client.auth.loginStaffViaPhoneOtp(phone, code);
   notifyAuthChange();
   return res;
+=======
+  return client.auth.loginStaffViaPhoneOtp(phone, code);
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 }
 
 /** Staff sign-in with a password (set once from a signed-in session). */
 export async function loginStaffWithPassword(phone, password) {
   const client = await getBackend();
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
+<<<<<<< HEAD
   const res = await client.auth.loginStaffWithPassword(phone, password);
   notifyAuthChange();
   return res;
+=======
+  return client.auth.loginStaffWithPassword(phone, password);
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 }
 
 export async function signOut() {
   const client = await getBackend();
+<<<<<<< HEAD
   if (client) {
     try {
       await client.auth.logout();
@@ -123,4 +145,12 @@ export async function signOut() {
     }
   }
   notifyAuthChange();
+=======
+  if (!client) return;
+  try {
+    await client.auth.logout();
+  } catch {
+    // The local session is cleared by the SDK either way.
+  }
+>>>>>>> 3732fca9581058bfc7d8fc33643ea18a473a5411
 }
