@@ -16,6 +16,9 @@ export function Container({ className, children, ...rest }) {
  * Reusable accessible focus trap + focus restoration hook for dialogs, lightboxes, and menus.
  */
 export function useDialogFocusTrap(active, containerRef, onClose) {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!active) return undefined;
     const previouslyFocused = document.activeElement;
@@ -36,7 +39,7 @@ export function useDialogFocusTrap(active, containerRef, onClose) {
     const onKeyDown = (event) => {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
       if (event.key === "Tab") {
@@ -66,7 +69,7 @@ export function useDialogFocusTrap(active, containerRef, onClose) {
         previouslyFocused.focus();
       }
     };
-  }, [active, containerRef, onClose]);
+  }, [active, containerRef]);
 }
 
 /**

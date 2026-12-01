@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus, RefreshCw } from "lucide-react";
+import { CalendarPlus, RefreshCw, Trash2 } from "lucide-react";
 import { Btn, EmptyState, ErrorState, Spinner } from "@/components/salon/ui.jsx";
 import { generateSlots, getCalendar } from "@/api/backoffice/bookings";
 import { getBackend } from "@/api/joorchin.js";
@@ -441,7 +441,7 @@ export function SlotsTab() {
       const client = await getBackend();
       if (client?.bookings?.deleteSlot) {
         try {
-          return await client.bookings.deleteSlot(id);
+          return await client.bookings.deleteSlot(id, { force: true });
         } catch {
           return staffRemove("booking_slot", id);
         }
@@ -451,6 +451,46 @@ export function SlotsTab() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
       queryClient.invalidateQueries({ queryKey: ["salon"] });
+    },
+  });
+
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [deleteProgress, setDeleteProgress] = useState(null);
+
+  const deleteSelectedMutation = useMutation({
+    mutationFn: async (idsToDelete) => {
+      const ids = idsToDelete.filter(Boolean);
+      if (!ids.length) return { deleted: 0 };
+      const client = await getBackend();
+      const removeOne = async (id) => {
+        if (client?.bookings?.deleteSlot) {
+          return client.bookings.deleteSlot(id, { force: true });
+        }
+        return staffRemove("booking_slot", id);
+      };
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let deleted = 0;
+      setDeleteProgress({ done: 0, total: ids.length });
+
+      // Rate-limited batches of 2 with a 250ms pause to avoid 429 rate-limit responses.
+      for (let i = 0; i < ids.length; i += 2) {
+        const batch = ids.slice(i, i + 2);
+        const results = await Promise.allSettled(batch.map(removeOne));
+        deleted += results.filter((r) => r.status === "fulfilled").length;
+        setDeleteProgress({ done: Math.min(i + batch.length, ids.length), total: ids.length });
+        if (i + 2 < ids.length) await sleep(250);
+      }
+      return { deleted };
+    },
+    onSuccess: (res) => {
+      setDeleteProgress(null);
+      setSelectedIds(new Set());
+      setNotice(`${toFa(res?.deleted ?? 0)} اسلات حذف شد.`);
+      queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
+      queryClient.invalidateQueries({ queryKey: ["salon"] });
+    },
+    onError: () => {
+      setDeleteProgress(null);
     },
   });
 
@@ -477,6 +517,19 @@ export function SlotsTab() {
 
   const slots = slotsQ.data ?? [];
 
+  function toggleSlotSelect(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function selectFirst100() {
+    setSelectedIds(new Set(slots.slice(0, 100).map(idOf).filter(Boolean)));
+  }
+
   if (slotsQ.isLoading) return <Spinner label="در حال بارگذاری اسلات‌ها…" />;
   if (slotsQ.isError) return <ErrorState title="خطا در دریافت اسلات‌ها" text="اتصال به سرور برقرار نشد." onRetry={() => slotsQ.refetch()} />;
 
@@ -486,6 +539,48 @@ export function SlotsTab() {
         title="اسلات‌های زمانی"
         subtitle="مشاهده اسلات‌های تولیدشده و ساخت اسلات جدید از روی برنامه‌های کاری"
         count={slots.length}
+        extra={
+          slots.length ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={deleteSelectedMutation.isPending}
+                onClick={selectFirst100}
+                className="inline-flex items-center gap-1.5 rounded-full border border-ivory-300 bg-ivory-50 px-3.5 py-2 text-xs font-bold text-forest-900 hover:border-brass-400 disabled:opacity-50"
+              >
+                انتخاب {toFa(Math.min(100, slots.length))} تای اول
+              </button>
+              {selectedIds.size > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={deleteSelectedMutation.isPending}
+                    onClick={() => setSelectedIds(new Set())}
+                    className="inline-flex items-center rounded-full border border-ivory-300 bg-ivory-50 px-3 py-2 text-xs font-bold text-neutral-700 hover:bg-ivory-200 disabled:opacity-50"
+                  >
+                    لغو انتخاب
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleteSelectedMutation.isPending}
+                    onClick={() => {
+                      const ids = [...selectedIds];
+                      if (window.confirm(`${toFa(ids.length)} اسلات انتخاب‌شده حذف شوند؟`)) {
+                        deleteSelectedMutation.mutate(ids);
+                      }
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-danger-200 bg-danger-50 px-4 py-2 text-xs font-bold text-danger-700 hover:bg-danger-100 disabled:opacity-50"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                    {deleteProgress
+                      ? `در حال حذف ${toFa(deleteProgress.done)} از ${toFa(deleteProgress.total)}…`
+                      : `حذف انتخاب‌شده‌ها (${toFa(selectedIds.size)})`}
+                  </button>
+                </>
+              ) : null}
+            </div>
+          ) : null
+        }
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-ivory-300 bg-ivory-50 p-4">
@@ -505,7 +600,7 @@ export function SlotsTab() {
       </div>
 
       {notice ? <p className="mb-4 rounded-xl bg-forest-100 px-4 py-2.5 text-xs font-bold text-forest-900">{notice}</p> : null}
-      <FormError error={generateMutation.error} />
+      <FormError error={generateMutation.error || deleteSelectedMutation.error} />
 
       {!slots.length ? (
         <EmptyState title="اسلاتی وجود ندارد" text="از دکمه بالا برای تولید اسلات از روی برنامه‌های کاری استفاده کنید." />
@@ -516,15 +611,24 @@ export function SlotsTab() {
             const res = resourceById.get(idOf(slot.resource));
             const srv = serviceById.get(idOf(slot.service));
             const avail = slot.available !== false && Number(slot.capacity ?? 1) > 0;
+            const checked = selectedIds.has(id);
             return (
-              <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 py-2.5 text-xs">
-                <div className="min-w-0">
-                  <p className="font-bold text-forest-900 truncate">{srv?.name || slot.title || "اسلات"} · {res?.name || "—"}</p>
-                  <p className="mt-0.5 text-neutral-600 num">
-                    {slot.startsAt ? `${formatDateLong(slot.startsAt)} · ${formatTime(slot.startsAt)}` : "—"}
-                    {slot.price ? ` · ${formatPrice(slot.price)}` : ""}
-                  </p>
-                </div>
+              <div key={id} className={cn("flex items-center justify-between gap-2 rounded-xl border bg-ivory-50 px-3.5 py-2.5 text-xs", checked ? "border-forest-700 bg-forest-50/50" : "border-ivory-300")}>
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleSlotSelect(id)}
+                    className="size-4 shrink-0 rounded border-ivory-300 accent-forest-800"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-bold text-forest-900 truncate">{srv?.name || slot.title || "اسلات"} · {res?.name || "—"}</p>
+                    <p className="mt-0.5 text-neutral-600 num">
+                      {slot.startsAt ? `${formatDateLong(slot.startsAt)} · ${formatTime(slot.startsAt)}` : "—"}
+                      {slot.price ? ` · ${formatPrice(slot.price)}` : ""}
+                    </p>
+                  </div>
+                </label>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span
                     className={cn(
