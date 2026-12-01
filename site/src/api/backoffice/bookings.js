@@ -225,8 +225,8 @@ export const getCalendar = ({ from, to, resourceId } = {}) =>
       const fromMs = from ? new Date(from).getTime() : -Infinity;
       const toMs = to ? new Date(to).getTime() : Infinity;
       const [allBookings, allSlots] = await Promise.all([
-        client.entities.booking.list("-startsAt", 500),
-        client.entities.booking_slot.list("startsAt", 500),
+        client.entities.booking.list("-created_at", 500),
+        client.entities.booking_slot.list(undefined, 500),
       ]);
       const inWindow = (row) => {
         const t = new Date(row.startsAt).getTime();

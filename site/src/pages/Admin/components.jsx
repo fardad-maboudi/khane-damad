@@ -6,7 +6,8 @@ import { Btn, useDialogFocusTrap } from "@/components/salon/ui.jsx";
 import { staffCreate, staffList, staffRemove, staffUpdate } from "@/lib/staff-data.js";
 import { cn } from "@/lib/utils";
 
-export const idOf = (row) => String(row?._id ?? row?.id ?? "");
+export const idOf = (row) =>
+  row && typeof row === "object" ? String(row._id ?? row.id ?? "") : String(row ?? "");
 
 export const asList = (payload) =>
   Array.isArray(payload)

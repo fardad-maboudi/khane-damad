@@ -47,7 +47,7 @@ const EMPTY_EVENT = {
 };
 
 export function EventsTab() {
-  const eventsQ = useAdminCollection("booking_event", { sort: "-startsAt", limit: 200 });
+  const eventsQ = useAdminCollection("booking_event", { limit: 200 });
   const regsQ = useAdminCollection("booking_event_registration", { limit: 500 });
 
   const [editing, setEditing] = useState(null);

@@ -274,7 +274,8 @@ export function PortfolioTile({ item, onOpen, ratio, fill = false, className }) 
   const content = (
     <>
       <Photo
-        id={item.id}
+        id={item.pexelsId ?? (typeof item.id === "number" || /^\d+$/.test(String(item.id ?? "")) ? Number(item.id) : undefined)}
+        src={item.image}
         alt={item.alt}
         fill={fill}
         ratio={fill ? null : ratio || `${item.width} / ${item.height}`}

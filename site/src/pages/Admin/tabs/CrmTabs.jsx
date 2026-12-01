@@ -233,7 +233,7 @@ const EMPTY_CREDIT = {
 
 export function CreditsTab() {
   const creditsQ = useAdminCollection("booking_credit", { limit: 500 });
-  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { limit: 200 });
 
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_CREDIT);

@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpLeft, Clock, MapPin, Phone, Scissors, Plus, Navigation } from "lucide-react";
 import { Btn, Container, Photo, Stars } from "@/components/salon/ui.jsx";
-import { about, contact, hours, portfolio, reviews } from "@/content/salon.js";
+import { about, contact, hours, reviews } from "@/content/salon.js";
 import { formatPrice, toFa } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
 
@@ -121,7 +121,7 @@ export function ServicesHero({ groups = [] }) {
           <div className="relative mx-auto w-full max-w-sm pb-10 pe-4 sm:pe-6 lg:max-w-md lg:pb-14">
             <div aria-hidden className="paper-canvas pointer-events-none absolute inset-x-6 top-6 bottom-16 rounded-t-[999px] rounded-b-[2rem] opacity-80" />
             <div className="enter-clip relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.75rem] border border-brass-400/50 shadow-[0_30px_60px_-30px_rgb(15_32_25/0.55)]" style={{ "--i": 2 }}>
-              <Photo id={portfolio[2].id} alt="فرم‌دهی ریش با قیچی در خانه داماد" fill priority sizes="(min-width: 1024px) 34vw, 80vw" />
+              <Photo id={3998419} alt="فرم‌دهی ریش با قیچی در خانه داماد" fill priority sizes="(min-width: 1024px) 34vw, 80vw" />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/35 via-transparent to-transparent" />
             </div>
             <ArchFrame className="-inset-x-2 inset-y-3 rounded-t-[999px] rounded-b-[2rem]" />
@@ -143,8 +143,8 @@ export function ServicesHero({ groups = [] }) {
 
 /* -------------------------------- portfolio ------------------------------- */
 
-export function PortfolioHero({ children, count = portfolio.length }) {
-  const shots = [portfolio[0], portfolio[3], portfolio[7]];
+export function PortfolioHero({ children, count = 0, items = [] }) {
+  const shots = items.slice(0, 3);
   return (
     <section aria-labelledby="portfolio-hero-title" className="ink-canvas relative overflow-hidden text-ivory-50">
       <Container className="relative pb-12 pt-12 sm:pb-16 sm:pt-16 lg:pb-20 lg:pt-20">
@@ -187,30 +187,38 @@ export function PortfolioHero({ children, count = portfolio.length }) {
           </div>
 
           {/* Image wall: three frames at different scales, one arched — no grid rhythm. */}
-          <div className="relative h-[21rem] sm:h-[26rem] lg:h-[31rem]">
-            <div aria-hidden className="pointer-events-none absolute end-6 top-2 size-40 rounded-full border border-brass-400/25 sm:size-52" />
-            <figure
-              className="enter-clip absolute start-0 top-0 h-[68%] w-[54%] overflow-hidden rounded-t-[999px] rounded-b-[1.25rem] border border-ivory-50/15 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]"
-              style={{ "--i": 2 }}
-            >
-              <Photo id={shots[0].id} alt={shots[0].alt} fill priority sizes="(min-width: 1024px) 26vw, 54vw" />
-            </figure>
-            <figure
-              className="enter-clip absolute end-0 top-[12%] h-[56%] w-[46%] overflow-hidden rounded-[1.25rem] border border-ivory-50/15 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.85)]"
-              style={{ "--i": 3 }}
-            >
-              <Photo id={shots[1].id} alt={shots[1].alt} fill sizes="(min-width: 1024px) 22vw, 46vw" />
-            </figure>
-            <figure
-              className="enter-clip absolute bottom-0 start-[22%] h-[46%] w-[50%] overflow-hidden rounded-[1.25rem] border border-brass-500/30 shadow-[0_34px_70px_-30px_rgb(0_0_0/0.9)]"
-              style={{ "--i": 4 }}
-            >
-              <Photo id={shots[2].id} alt={shots[2].alt} fill sizes="(min-width: 1024px) 24vw, 50vw" />
-            </figure>
-            <span className="enter-fade absolute bottom-[4%] end-[38%] hidden size-14 place-items-center rounded-full border border-brass-400/50 bg-forest-950/70 text-brass-300 backdrop-blur-sm sm:grid" style={{ "--i": 5 }} aria-hidden>
-              <Plus className="size-5" />
-            </span>
-          </div>
+          {shots.length > 0 ? (
+            <div className="relative h-[21rem] sm:h-[26rem] lg:h-[31rem]">
+              <div aria-hidden className="pointer-events-none absolute end-6 top-2 size-40 rounded-full border border-brass-400/25 sm:size-52" />
+              {shots[0] ? (
+                <figure
+                  className="enter-clip absolute start-0 top-0 h-[68%] w-[54%] overflow-hidden rounded-t-[999px] rounded-b-[1.25rem] border border-ivory-50/15 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.8)]"
+                  style={{ "--i": 2 }}
+                >
+                  <Photo src={shots[0].image} alt={shots[0].alt} fill priority sizes="(min-width: 1024px) 26vw, 54vw" />
+                </figure>
+              ) : null}
+              {shots[1] ? (
+                <figure
+                  className="enter-clip absolute end-0 top-[12%] h-[56%] w-[46%] overflow-hidden rounded-[1.25rem] border border-ivory-50/15 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.85)]"
+                  style={{ "--i": 3 }}
+                >
+                  <Photo src={shots[1].image} alt={shots[1].alt} fill sizes="(min-width: 1024px) 22vw, 46vw" />
+                </figure>
+              ) : null}
+              {shots[2] ? (
+                <figure
+                  className="enter-clip absolute bottom-0 start-[22%] h-[46%] w-[50%] overflow-hidden rounded-[1.25rem] border border-brass-500/30 shadow-[0_34px_70px_-30px_rgb(0_0_0/0.9)]"
+                  style={{ "--i": 4 }}
+                >
+                  <Photo src={shots[2].image} alt={shots[2].alt} fill sizes="(min-width: 1024px) 24vw, 50vw" />
+                </figure>
+              ) : null}
+              <span className="enter-fade absolute bottom-[4%] end-[38%] hidden size-14 place-items-center rounded-full border border-brass-400/50 bg-forest-950/70 text-brass-300 backdrop-blur-sm sm:grid" style={{ "--i": 5 }} aria-hidden>
+                <Plus className="size-5" />
+              </span>
+            </div>
+          ) : null}
         </div>
       </Container>
     </section>
@@ -405,7 +413,7 @@ export function ContactHero() {
             </div>
 
             <div className="relative order-1 min-h-[17rem] lg:order-2 lg:min-h-full">
-              <Photo id={portfolio[11].id} alt="فضای استودیو خانه داماد در لاهیجان" fill priority sizes="(min-width: 1024px) 40vw, 92vw" />
+              <Photo id={6956293} alt="فضای استودیو خانه داماد در لاهیجان" fill priority sizes="(min-width: 1024px) 40vw, 92vw" />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/70 via-forest-950/15 to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-forest-950/45" />
               <div className="enter absolute bottom-4 start-4 end-4 rounded-2xl border border-ivory-300/70 bg-ivory-50/95 p-4 shadow-[0_18px_40px_-22px_rgb(15_32_25/0.55)] backdrop-blur-sm sm:start-5 sm:end-auto sm:max-w-[19rem]" style={{ "--i": 3 }}>
                 <p className="flex items-center gap-2 text-[0.68rem] font-bold text-brass-700">

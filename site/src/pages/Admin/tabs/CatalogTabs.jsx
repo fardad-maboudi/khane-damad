@@ -47,8 +47,8 @@ const EMPTY_SERVICE = {
 
 export function ServicesTab() {
   const queryClient = useQueryClient();
-  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
 
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_SERVICE);
@@ -350,7 +350,7 @@ const EMPTY_RESOURCE = {
 };
 
 export function ResourcesTab() {
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_RESOURCE);
   const [formError, setFormError] = useState(null);

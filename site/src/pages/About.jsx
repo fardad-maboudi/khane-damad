@@ -2,7 +2,7 @@ import Seo from "@/components/salon/Seo.jsx";
 import { Container, Photo, Reveal, SectionHeading, Spinner } from "@/components/salon/ui.jsx";
 import { BarberCard, FinalCta } from "@/components/salon/sections.jsx";
 import { AboutHero } from "@/components/salon/heroes.jsx";
-import { about, pexelsUrl, portfolio } from "@/content/salon.js";
+import { about, pexelsUrl } from "@/content/salon.js";
 import { useCatalog } from "@/lib/salon-api.js";
 import { toFa } from "@/lib/fa.js";
 
@@ -44,8 +44,8 @@ export default function About() {
           <div aria-hidden className="pointer-events-none absolute -inset-3 rounded-[2rem] border border-brass-400/40" />
           <Reveal variant="image" delay={100} className="overflow-hidden rounded-[1.6rem] shadow-[0_24px_50px_-24px_rgb(15_32_25/0.45)]">
             <Photo
-              id={portfolio[15].id}
-              alt={portfolio[15].alt}
+              id={2262808}
+              alt="مردی روی صندلی آرایشگاه و انعکاس او در آینه"
               ratio="4 / 4.2"
               className="rounded-[1.6rem]"
               sizes="(min-width:1024px) 45vw, 92vw"

@@ -17,7 +17,8 @@ import { reviews as fallbackReviews } from "@/content/salon.js";
 import seed from "@/seed/khane-damad.seed.json";
 import { TEHRAN_TZ, dateKey, dayRange, addDays, todayKey, tehranHour } from "@/lib/fa.js";
 
-const idOf = (row) => String(row?._id ?? row?.id ?? "");
+const idOf = (row) =>
+  row && typeof row === "object" ? String(row._id ?? row.id ?? "") : String(row ?? "");
 
 export function isUnreachable(error) {
   const status = Number(error?.status ?? 0);
@@ -38,7 +39,7 @@ export function normalizeService(row) {
     price: Number(row.price) || 0,
     currency: row.currency || "IRT",
     image: row.image || "",
-    resourceIds: (row.resourceIds || []).map(String),
+    resourceIds: (row.resourceIds || row.resources || []).map(idOf).filter(Boolean),
     sortOrder: Number(row.sortOrder) || 0,
     package: row.package?.enabled
       ? {
@@ -171,12 +172,16 @@ export async function loadRangeSlots({ serviceId, resourceId, days }, catalog) {
   const first = todayKey();
   const last = addDays(first, days);
   const slots = await fetchSlots(
-    { from: dayRange(first).from, to: dayRange(last).from, serviceId, resourceId },
+    { from: dayRange(first).from, to: dayRange(last).from, resourceId },
     catalog,
   );
   const perDay = {};
   for (const slot of slots) {
     if (!isFree(slot)) continue;
+    const slotService = idOf(slot.service);
+    const slotResource = idOf(slot.resource);
+    if (serviceId && slotService && slotService !== String(serviceId)) continue;
+    if (resourceId && slotResource !== String(resourceId)) continue;
     const key = dateKey(slot.startsAt);
     perDay[key] = (perDay[key] ?? 0) + 1;
   }
@@ -196,20 +201,24 @@ const overlaps = (a, b) =>
 export async function loadDayTimes({ serviceId, barberIds, dayKey }, catalog) {
   const { from, to } = dayRange(dayKey);
   const all = await fetchSlots({ from, to }, catalog);
-  const wanted = new Set(barberIds);
-  const mine = all.filter((s) => s.service === serviceId && wanted.has(String(s.resource)));
-  const busy = all.filter((s) => !isFree(s) && wanted.has(String(s.resource)));
+  const wanted = new Set(barberIds.map(String));
+  const mine = all.filter((s) => {
+    const slotService = idOf(s.service);
+    const slotResource = idOf(s.resource);
+    return (!slotService || slotService === String(serviceId)) && wanted.has(slotResource);
+  });
+  const busy = all.filter((s) => !isFree(s) && wanted.has(idOf(s.resource)));
   const minStart = Date.now();
   const free = mine.filter(
     (s) =>
       isFree(s) &&
       new Date(s.startsAt).getTime() > minStart &&
-      !busy.some((b) => String(b.resource) === String(s.resource) && overlaps(b, s)),
+      !busy.some((b) => idOf(b.resource) === idOf(s.resource) && overlaps(b, s)),
   );
   const byStart = new Map();
   for (const slot of free.sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
     const entry = byStart.get(slot.startsAt) ?? { startsAt: slot.startsAt, endsAt: slot.endsAt, options: [] };
-    entry.options.push({ slotId: String(slot.id ?? slot._id), barberId: String(slot.resource) });
+    entry.options.push({ slotId: idOf(slot), barberId: idOf(slot.resource) });
     byStart.set(slot.startsAt, entry);
   }
   return [...byStart.values()];
@@ -474,7 +483,7 @@ export async function loadReviews() {
     } catch (pluginError) {
       const status = statusOf(pluginError);
       if (status !== 403 && status !== 404) throw pluginError;
-      payload = await client.entities.review.list("-createdAt", 200);
+      payload = await client.entities.review.list("-created_at", 200);
     }
     const rows = extractRows(payload);
     const items = rows
@@ -489,6 +498,47 @@ export async function loadReviews() {
     }
     throw error;
   }
+}
+
+export function normalizePortfolioItem(row) {
+  const id = idOf(row) || String(row?.id ?? "");
+  const rawImage = String(row?.image ?? row?.src ?? "").trim();
+  return {
+    id,
+    image: rawImage,
+    title: row?.title || "",
+    category: row?.category || "haircut",
+    alt: row?.alt || row?.title || "نمونه‌کار خانه داماد",
+    width: Number(row?.width) || 4000,
+    height: Number(row?.height) || 6000,
+    sortOrder: Number(row?.sortOrder) || 0,
+    active: row?.active !== false,
+  };
+}
+
+export async function loadPortfolio() {
+  if (!hasBackend) return { items: [], demo: true };
+  try {
+    const client = await getBackend();
+    if (!client) return { items: [], demo: true };
+    const payload = await client.entities.portfolio.list("created_at", 200);
+    const rows = extractRows(payload);
+    const items = rows
+      .filter((row) => row?.active !== false)
+      .sort((a, b) => (Number(a?.sortOrder) || 0) - (Number(b?.sortOrder) || 0))
+      .map(normalizePortfolioItem)
+      .filter((item) => item.image);
+    return { items, demo: false };
+  } catch (error) {
+    if (isUnreachable(error) || [401, 403, 404].includes(statusOf(error))) {
+      return { items: [], demo: true };
+    }
+    throw error;
+  }
+}
+
+export function usePortfolio() {
+  return useQuery({ queryKey: ["salon", "portfolio"], queryFn: loadPortfolio, staleTime: 60_000 });
 }
 
 export function useReviews() {

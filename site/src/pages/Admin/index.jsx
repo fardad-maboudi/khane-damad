@@ -6,6 +6,7 @@ import {
   CalendarDays,
   CalendarOff,
   CreditCard,
+  Images,
   Scissors,
   Settings,
   ShieldCheck,
@@ -23,11 +24,13 @@ import { ResourcesTab, ServicesTab } from "./tabs/CatalogTabs.jsx";
 import { SchedulesTab, SlotsTab, TimeoffTab } from "./tabs/ScheduleTabs.jsx";
 import { ClientsTab, CreditsTab } from "./tabs/CrmTabs.jsx";
 import { EventsTab, SettingsTab } from "./tabs/EventsAndSettingsTabs.jsx";
+import { PortfolioTab } from "./tabs/PortfolioTab.jsx";
 
 const TABS = [
   { id: "bookings", label: "نوبت‌ها", icon: CalendarCheck2, component: BookingsTab },
   { id: "services", label: "خدمات و پکیج‌ها", icon: Scissors, component: ServicesTab },
   { id: "resources", label: "آرایشگرها", icon: UserCheck, component: ResourcesTab },
+  { id: "portfolio", label: "نمونه‌کارها", icon: Images, component: PortfolioTab },
   { id: "schedules", label: "برنامه کاری", icon: CalendarClock, component: SchedulesTab },
   { id: "timeoff", label: "مرخصی و تعطیلات", icon: CalendarOff, component: TimeoffTab },
   { id: "slots", label: "اسلات‌های زمانی", icon: CalendarDays, component: SlotsTab },

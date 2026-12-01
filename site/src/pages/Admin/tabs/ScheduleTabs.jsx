@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, RefreshCw } from "lucide-react";
 import { Btn, EmptyState, ErrorState, Spinner } from "@/components/salon/ui.jsx";
-import { generateSlots } from "@/api/backoffice/bookings";
-import { formatDateLong, formatPrice, formatTime, toFa } from "@/lib/fa.js";
+import { generateSlots, getCalendar } from "@/api/backoffice/bookings";
+import { getBackend } from "@/api/joorchin.js";
+import { staffRemove } from "@/lib/staff-data.js";
+import { addDays, dayRange, formatDateLong, formatPrice, formatTime, toFa, todayKey } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
 import {
   AdminModal,
@@ -36,30 +38,46 @@ const EMPTY_SCHEDULE = {
 };
 
 export function SchedulesTab() {
+  const queryClient = useQueryClient();
   const schedulesQ = useAdminCollection("booking_schedule", { limit: 500 });
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
-  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { limit: 200 });
 
   const [filterResource, setFilterResource] = useState("all");
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(EMPTY_SCHEDULE);
+  const [form, setForm] = useState({ ...EMPTY_SCHEDULE, autoGenerate: true });
   const [formError, setFormError] = useState(null);
+  const [genNotice, setGenNotice] = useState(null);
 
   const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
   const serviceById = useMemo(() => new Map(servicesQ.items.map((s) => [idOf(s), s])), [servicesQ.items]);
 
   const filtered = useMemo(
-    () => schedulesQ.items.filter((row) => filterResource === "all" || idOf(row.resource) === filterResource),
+    () =>
+      schedulesQ.items.filter(
+        (row) => filterResource === "all" || idOf(row.resource ?? row.resourceId) === filterResource,
+      ),
     [schedulesQ.items, filterResource],
   );
+
+  const generateMutation = useMutation({
+    mutationFn: (resourceId) => generateSlots({ daysAhead: 21, resourceId: resourceId || undefined }),
+    onSuccess: (res) => {
+      const count = res?.created ?? res?.count;
+      setGenNotice(`اسلات‌های ۲۱ روز آینده تولید شد${count != null ? ` (${toFa(count)} اسلات جدید)` : ""}.`);
+      queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
+      queryClient.invalidateQueries({ queryKey: ["salon"] });
+    },
+  });
 
   function openCreate() {
     setEditing("new");
     setFormError(null);
     setForm({
       ...EMPTY_SCHEDULE,
-      resource: idOf(resourcesQ.items[0]),
-      service: idOf(servicesQ.items[0]),
+      resource: filterResource !== "all" ? filterResource : idOf(resourcesQ.items[0]),
+      service: "",
+      autoGenerate: true,
     });
   }
 
@@ -67,22 +85,24 @@ export function SchedulesTab() {
     setEditing(idOf(row));
     setFormError(null);
     setForm({
-      resource: idOf(row.resource),
-      service: idOf(row.service),
+      resource: idOf(row.resource ?? row.resourceId),
+      service: idOf(row.service ?? row.serviceId),
       weekday: Number(row.weekday ?? 6),
       startTime: row.startTime || "10:00",
       endTime: row.endTime || "21:00",
       slotIntervalMinutes: Number(row.slotIntervalMinutes) || 30,
       active: row.active !== false,
+      autoGenerate: true,
     });
   }
 
   async function submit(e) {
     e.preventDefault();
     setFormError(null);
+    setGenNotice(null);
     const body = {
       resource: form.resource,
-      service: form.service,
+      ...(form.service ? { service: form.service } : {}),
       weekday: Number(form.weekday),
       startTime: form.startTime,
       endTime: form.endTime,
@@ -92,6 +112,9 @@ export function SchedulesTab() {
     try {
       if (editing === "new") await schedulesQ.createMutation.mutateAsync(body);
       else await schedulesQ.updateMutation.mutateAsync({ id: editing, body });
+      if (form.autoGenerate && form.resource) {
+        await generateMutation.mutateAsync(form.resource);
+      }
       setEditing(null);
     } catch (err) {
       setFormError(err);
@@ -105,23 +128,37 @@ export function SchedulesTab() {
     <div>
       <SectionToolbar
         title="برنامه کاری هفتگی"
-        subtitle="ساعت کاری هر آرایشگر برای هر خدمت در روزهای هفته"
+        subtitle="ساعت کاری هر آرایشگر در روزهای هفته (همگام با بخش زمان‌بندی Joorchin Studio)"
         count={filtered.length}
         onAdd={openCreate}
         addLabel="ساعت کاری جدید"
         extra={
-          <select
-            className="h-9 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold text-forest-900"
-            value={filterResource}
-            onChange={(e) => setFilterResource(e.target.value)}
-          >
-            <option value="all">همه آرایشگرها</option>
-            {resourcesQ.items.map((r) => (
-              <option key={idOf(r)} value={idOf(r)}>{r.name}</option>
-            ))}
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="h-9 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold text-forest-900"
+              value={filterResource}
+              onChange={(e) => setFilterResource(e.target.value)}
+            >
+              <option value="all">همه آرایشگرها</option>
+              {resourcesQ.items.map((r) => (
+                <option key={idOf(r)} value={idOf(r)}>{r.name}</option>
+              ))}
+            </select>
+            <Btn
+              size="sm"
+              variant="outline"
+              disabled={generateMutation.isPending}
+              onClick={() => generateMutation.mutate(filterResource === "all" ? undefined : filterResource)}
+            >
+              {generateMutation.isPending ? <RefreshCw className="size-3.5 animate-spin" aria-hidden /> : <CalendarPlus className="size-3.5" aria-hidden />}
+              تولید اسلات‌ها
+            </Btn>
+          </div>
         }
       />
+
+      {genNotice ? <p className="mb-4 rounded-xl bg-forest-100 px-4 py-2.5 text-xs font-bold text-forest-900">{genNotice}</p> : null}
+      <FormError error={generateMutation.error} />
 
       {!filtered.length ? (
         <EmptyState title="برنامه کاری ثبت نشده است" text="برای تولید اسلات‌های نوبت‌دهی، برنامه کاری اضافه کنید." />
@@ -129,8 +166,8 @@ export function SchedulesTab() {
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((row) => {
             const id = idOf(row);
-            const res = resourceById.get(idOf(row.resource));
-            const srv = serviceById.get(idOf(row.service));
+            const res = resourceById.get(idOf(row.resource ?? row.resourceId));
+            const srv = serviceById.get(idOf(row.service ?? row.serviceId));
             return (
               <article key={id} className={cn("flex items-center justify-between gap-3 rounded-2xl border bg-ivory-50 p-4", row.active === false ? "border-ivory-200 opacity-65" : "border-ivory-300")}>
                 <div className="min-w-0 space-y-1">
@@ -138,13 +175,13 @@ export function SchedulesTab() {
                     <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-xs font-bold text-forest-900">
                       {weekdayLabel(row.weekday)}
                     </span>
-                    <span className="text-sm font-extrabold text-forest-900">{res?.name || "آرایشگر"}</span>
+                    <span className="text-sm font-extrabold text-forest-900">{res?.name || row.resource?.name || "آرایشگر"}</span>
                     {row.active === false ? (
                       <span className="rounded-full bg-danger-100 px-2 py-0.5 text-[0.68rem] font-bold text-danger-700">غیرفعال</span>
                     ) : null}
                   </div>
                   <p className="text-xs text-neutral-700">
-                    {srv?.name || "خدمت"} · <span className="num font-semibold" dir="ltr">{row.startTime} - {row.endTime}</span> · گام <span className="num">{toFa(row.slotIntervalMinutes)}</span> دقیقه
+                    {srv?.name || "همه خدمات"} · <span className="num font-semibold" dir="ltr">{row.startTime} - {row.endTime}</span> · گام <span className="num">{toFa(row.slotIntervalMinutes)}</span> دقیقه
                   </p>
                 </div>
                 <RowActions
@@ -170,9 +207,9 @@ export function SchedulesTab() {
                   {resourcesQ.items.map((r) => <option key={idOf(r)} value={idOf(r)}>{r.name}</option>)}
                 </select>
               </Field>
-              <Field label="خدمت">
-                <select className={inputCls} required value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
-                  <option value="">انتخاب کنید…</option>
+              <Field label="خدمت (اختیاری)">
+                <select className={inputCls} value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
+                  <option value="">همه خدمات این آرایشگر</option>
                   {servicesQ.items.map((s) => <option key={idOf(s)} value={idOf(s)}>{s.name}</option>)}
                 </select>
               </Field>
@@ -193,11 +230,14 @@ export function SchedulesTab() {
             <Field label="فاصله اسلات‌ها (دقیقه)">
               <input type="number" min="5" dir="ltr" required className={inputCls} value={form.slotIntervalMinutes} onChange={(e) => setForm({ ...form, slotIntervalMinutes: e.target.value })} />
             </Field>
-            <CheckboxField label="فعال" checked={form.active} onChange={(val) => setForm({ ...form, active: val })} />
+            <div className="flex flex-wrap gap-5">
+              <CheckboxField label="فعال" checked={form.active} onChange={(val) => setForm({ ...form, active: val })} />
+              <CheckboxField label="تولید خودکار اسلات‌های ۲۱ روز آینده" checked={form.autoGenerate} onChange={(val) => setForm({ ...form, autoGenerate: val })} />
+            </div>
             <FormError error={formError} />
             <div className="flex justify-end gap-2.5 pt-2">
               <Btn type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>انصراف</Btn>
-              <Btn type="submit" size="sm" disabled={schedulesQ.createMutation.isPending || schedulesQ.updateMutation.isPending}>ذخیره</Btn>
+              <Btn type="submit" size="sm" disabled={schedulesQ.createMutation.isPending || schedulesQ.updateMutation.isPending || generateMutation.isPending}>ذخیره</Btn>
             </div>
           </form>
         </AdminModal>
@@ -231,7 +271,7 @@ const EMPTY_TIMEOFF = {
 
 export function TimeoffTab() {
   const timeoffQ = useAdminCollection("booking_timeoff", { limit: 500 });
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
   const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
 
   const [editing, setEditing] = useState(null);
@@ -382,9 +422,37 @@ export function TimeoffTab() {
 
 export function SlotsTab() {
   const queryClient = useQueryClient();
-  const slotsQ = useAdminCollection("booking_slot", { sort: "startsAt", limit: 500 });
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
-  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { limit: 200 });
+
+  const slotsQ = useQuery({
+    queryKey: ["admin", "booking_slot", "calendar"],
+    queryFn: async () => {
+      const from = dayRange(todayKey()).from;
+      const to = dayRange(addDays(todayKey(), 45)).from;
+      const cal = await getCalendar({ from, to });
+      const list = Array.isArray(cal?.slots) ? cal.slots : [];
+      return [...list].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+    },
+  });
+
+  const deleteSlotMutation = useMutation({
+    mutationFn: async (id) => {
+      const client = await getBackend();
+      if (client?.bookings?.deleteSlot) {
+        try {
+          return await client.bookings.deleteSlot(id);
+        } catch {
+          return staffRemove("booking_slot", id);
+        }
+      }
+      return staffRemove("booking_slot", id);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
+      queryClient.invalidateQueries({ queryKey: ["salon"] });
+    },
+  });
 
   const [daysAhead, setDaysAhead] = useState(21);
   const [genResource, setGenResource] = useState("");
@@ -400,11 +468,14 @@ export function SlotsTab() {
         resourceId: genResource || undefined,
       }),
     onSuccess: (res) => {
-      setNotice(`تولید اسلات انجام شد${res?.created != null ? ` (${toFa(res.created)} اسلات جدید)` : ""}.`);
+      const count = res?.created ?? res?.count;
+      setNotice(`تولید اسلات انجام شد${count != null ? ` (${toFa(count)} اسلات جدید)` : ""}.`);
       queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
       queryClient.invalidateQueries({ queryKey: ["salon"] });
     },
   });
+
+  const slots = slotsQ.data ?? [];
 
   if (slotsQ.isLoading) return <Spinner label="در حال بارگذاری اسلات‌ها…" />;
   if (slotsQ.isError) return <ErrorState title="خطا در دریافت اسلات‌ها" text="اتصال به سرور برقرار نشد." onRetry={() => slotsQ.refetch()} />;
@@ -414,7 +485,7 @@ export function SlotsTab() {
       <SectionToolbar
         title="اسلات‌های زمانی"
         subtitle="مشاهده اسلات‌های تولیدشده و ساخت اسلات جدید از روی برنامه‌های کاری"
-        count={slotsQ.items.length}
+        count={slots.length}
       />
 
       <div className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-ivory-300 bg-ivory-50 p-4">
@@ -436,11 +507,11 @@ export function SlotsTab() {
       {notice ? <p className="mb-4 rounded-xl bg-forest-100 px-4 py-2.5 text-xs font-bold text-forest-900">{notice}</p> : null}
       <FormError error={generateMutation.error} />
 
-      {!slotsQ.items.length ? (
+      {!slots.length ? (
         <EmptyState title="اسلاتی وجود ندارد" text="از دکمه بالا برای تولید اسلات از روی برنامه‌های کاری استفاده کنید." />
       ) : (
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {slotsQ.items.slice(0, 120).map((slot) => {
+          {slots.slice(0, 120).map((slot) => {
             const id = idOf(slot);
             const res = resourceById.get(idOf(slot.resource));
             const srv = serviceById.get(idOf(slot.service));
@@ -455,19 +526,17 @@ export function SlotsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => slotsQ.updateMutation.mutate({ id, body: { available: !avail } })}
+                  <span
                     className={cn(
                       "rounded-full px-2.5 py-1 text-[0.68rem] font-bold",
                       avail ? "bg-forest-100 text-forest-800" : "bg-danger-100 text-danger-700",
                     )}
                   >
                     {avail ? "آزاد" : "بسته"}
-                  </button>
+                  </span>
                   <RowActions
-                    deleting={slotsQ.removeMutation.isPending}
-                    onDelete={() => slotsQ.removeMutation.mutate(id)}
+                    deleting={deleteSlotMutation.isPending}
+                    onDelete={() => deleteSlotMutation.mutate(id)}
                   />
                 </div>
               </div>

@@ -70,9 +70,9 @@ const EMPTY_FORM = {
 
 export default function BookingsTab() {
   const queryClient = useQueryClient();
-  const bookingsQ = useAdminCollection("booking", { sort: "-startsAt", limit: 500 });
-  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
-  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const bookingsQ = useAdminCollection("booking", { limit: 500 });
+  const servicesQ = useAdminCollection("booking_service", { limit: 200 });
+  const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
 
   const [statusFilter, setStatusFilter] = useState("all");
   const [search, setSearch] = useState("");

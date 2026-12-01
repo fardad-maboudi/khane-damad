@@ -3,12 +3,22 @@
  * back to `client.entities` when the `bookings` plugin is not installed on the
  * Joorchin app (e.g. models seeded directly from `models.json`).
  */
-import { withBookingsFallback } from "@/api/joorchin.js";
+import { getBackend, withBookingsFallback } from "@/api/joorchin.js";
 
 const idOf = (row) => String(row?._id ?? row?.id ?? "");
 
+async function runEntityOp(entity, pluginFn, entityFn) {
+  if (entity.startsWith("booking")) {
+    return withBookingsFallback(pluginFn, entityFn);
+  }
+  const client = await getBackend();
+  if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
+  return entityFn(client);
+}
+
 export const staffList = (entity, query = { limit: 500 }) =>
-  withBookingsFallback(
+  runEntityOp(
+    entity,
     (client) => client.backoffice.plugin("bookings").records(entity).list(query),
     (client) => {
       const limit = query?.limit ?? 500;
@@ -22,28 +32,38 @@ export const staffList = (entity, query = { limit: 500 }) =>
   );
 
 export const staffGet = (entity, id) =>
-  withBookingsFallback(
+  runEntityOp(
+    entity,
     (client) => client.backoffice.plugin("bookings").records(entity).get(id),
     (client) => client.entities[entity].get(id),
   );
 
 export const staffCreate = (entity, body) =>
-  withBookingsFallback(
+  runEntityOp(
+    entity,
     (client) => client.backoffice.plugin("bookings").records(entity).create(body),
     (client) => client.entities[entity].create(body),
   );
 
 export const staffUpdate = (entity, id, body) =>
-  withBookingsFallback(
+  runEntityOp(
+    entity,
     (client) => client.backoffice.plugin("bookings").records(entity).update(id, body),
     (client) => client.entities[entity].update(id, body),
   );
 
 export const staffRemove = (entity, id) =>
-  withBookingsFallback(
+  runEntityOp(
+    entity,
     (client) => client.backoffice.plugin("bookings").records(entity).remove(id),
     (client) => client.entities[entity].delete(id),
   );
+
+export async function staffUploadMedia(file, alt) {
+  const client = await getBackend();
+  if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
+  return client.backoffice.media.uploadAsset(file, alt);
+}
 
 export const staffSaveSettings = (body) =>
   withBookingsFallback(

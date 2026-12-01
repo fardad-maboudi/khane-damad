@@ -16,10 +16,10 @@ import {
   ServiceCardSkeleton,
 } from "@/components/salon/sections.jsx";
 import { averageRating } from "@/lib/salon-helpers.js";
-import { brand, contact, hero, offer, portfolio } from "@/content/salon.js";
+import { brand, contact, hero, offer } from "@/content/salon.js";
 import { toFa } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
-import { groupServices, useCatalog, useReviews } from "@/lib/salon-api.js";
+import { groupServices, useCatalog, usePortfolio, useReviews } from "@/lib/salon-api.js";
 
 function Hero({ counts, rating = 5 }) {
   const words = hero.title.split(" ");
@@ -218,7 +218,11 @@ function OfferSection({ services }) {
 
 /** Genuine editorial asymmetric gallery layout (every tile stretches edge-to-edge in its cell) */
 function WorkSection() {
-  const picks = [portfolio[0], portfolio[3], portfolio[2], portfolio[7], portfolio[5]];
+  const portfolioQ = usePortfolio();
+  const items = portfolioQ.data?.items ?? [];
+  const picks = items.slice(0, 5);
+  if (!picks.length) return null;
+
   return (
     <section aria-labelledby="work-title" className="py-[var(--space-section)]">
       <Container>
@@ -230,7 +234,7 @@ function WorkSection() {
             lead="نمونه‌هایی از ظرافت کات، خط‌گیری ریش با تیغ و آماده‌سازی داماد در خانه داماد."
           />
           <Link to="/portfolio" className="inline-flex items-center gap-2 self-start rounded-full border border-forest-800/25 bg-ivory-50 px-5 py-2.5 text-sm font-bold text-forest-900 transition-colors hover:border-brass-500 hover:bg-ivory-200/50 sm:self-auto">
-            مشاهده همه ۱۶ نمونه‌کار <ArrowLeft className="size-4 text-brass-600" aria-hidden />
+            مشاهده همه {toFa(items.length)} نمونه‌کار <ArrowLeft className="size-4 text-brass-600" aria-hidden />
           </Link>
         </div>
 

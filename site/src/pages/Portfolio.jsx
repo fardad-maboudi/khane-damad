@@ -3,16 +3,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, X, ArrowLeft } from "lucide-react";
 import Seo from "@/components/salon/Seo.jsx";
-import { Btn, Container, useDialogFocusTrap } from "@/components/salon/ui.jsx";
+import { Btn, Container, EmptyState, ErrorState, Spinner, useDialogFocusTrap } from "@/components/salon/ui.jsx";
 import { FinalCta, PortfolioTile } from "@/components/salon/sections.jsx";
 import { PortfolioHero } from "@/components/salon/heroes.jsx";
-import { pexelsUrl, portfolio, portfolioCategories } from "@/content/salon.js";
+import { portfolioCategories } from "@/content/salon.js";
+import { usePortfolio } from "@/lib/salon-api.js";
 import { toFa } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
 
 function Viewer({ items, activeId, onClose, onSelectId }) {
   const dialogRef = useRef(null);
-  const index = Math.max(0, items.findIndex((p) => p.id === activeId));
+  const index = Math.max(0, items.findIndex((p) => String(p.id) === String(activeId)));
   const item = items[index] ?? items[0];
 
   useDialogFocusTrap(Boolean(item), dialogRef, onClose);
@@ -76,7 +77,7 @@ function Viewer({ items, activeId, onClose, onSelectId }) {
         </button>
         <img
           key={item.id}
-          src={pexelsUrl(item.id, 1200)}
+          src={item.image}
           alt={item.alt}
           className="lightbox-figure max-h-full max-w-full rounded-2xl border border-ivory-50/15 object-contain shadow-2xl"
           style={{ aspectRatio: `${item.width} / ${item.height}` }}
@@ -103,12 +104,14 @@ function Viewer({ items, activeId, onClose, onSelectId }) {
 export default function Portfolio() {
   const [params, setParams] = useSearchParams();
   const [category, setCategory] = useState("all");
+  const portfolioQ = usePortfolio();
+  const portfolio = useMemo(() => portfolioQ.data?.items ?? [], [portfolioQ.data]);
   const [activeId, setActiveId] = useState(() => {
-    const wanted = Number(params.get("photo"));
-    return wanted && portfolio.some((p) => p.id === wanted) ? wanted : null;
+    const wanted = params.get("photo");
+    return wanted || null;
   });
 
-  const items = useMemo(() => (category === "all" ? portfolio : portfolio.filter((p) => p.category === category)), [category]);
+  const items = useMemo(() => (category === "all" ? portfolio : portfolio.filter((p) => p.category === category)), [category, portfolio]);
 
   const openPhoto = useCallback(
     (id) => {
@@ -158,22 +161,25 @@ export default function Portfolio() {
     const counts = { all: portfolio.length };
     for (const p of portfolio) counts[p.category] = (counts[p.category] ?? 0) + 1;
     return counts;
-  }, []);
+  }, [portfolio]);
 
   // Ensure lightbox always operates on a valid array containing activeId
   const viewerItems = useMemo(() => {
     if (!activeId) return items;
-    return items.some((p) => p.id === activeId) ? items : portfolio;
-  }, [items, activeId]);
+    return items.some((p) => String(p.id) === String(activeId)) ? items : portfolio;
+  }, [items, activeId, portfolio]);
+
+  const activePhotoValid = activeId !== null && portfolio.some((p) => String(p.id) === String(activeId));
+  const seoImage = portfolio[3]?.image || portfolio[0]?.image;
 
   return (
     <>
       <Seo
         title="نمونه‌کارها"
         description="گالری مدل مو، فرم ریش و تحول داماد در استودیو خانه داماد لاهیجان."
-        image={pexelsUrl(portfolio[3].id, 1200)}
+        image={seoImage}
       />
-      <PortfolioHero count={portfolio.length}>
+      <PortfolioHero count={portfolio.length} items={portfolio}>
         <div role="group" aria-label="فیلتر دسته‌بندی" className="flex flex-wrap gap-2.5">
           {portfolioCategories.map((c) => {
             const active = category === c.key;
@@ -210,16 +216,37 @@ export default function Portfolio() {
               برای دیدن اندازه کامل، روی هر تصویر بزنید
             </p>
           </div>
-          <ul className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 sm:gap-6 lg:auto-rows-[23rem] lg:grid-cols-12 lg:gap-x-8 lg:gap-y-10">
-            {items.map((item, index) => (
-              <li
-                key={item.id}
-                className={cn("relative aspect-[4/5] lg:aspect-auto", tileSpan(index, items.length))}
-              >
-                <PortfolioTile item={item} fill className="h-full" onOpen={(picked) => openPhoto(picked.id)} />
-              </li>
-            ))}
-          </ul>
+          {portfolioQ.isLoading ? (
+            <div className="py-12">
+              <Spinner label="در حال بارگذاری نمونه‌کارها…" />
+            </div>
+          ) : portfolioQ.isError ? (
+            <div className="py-12">
+              <ErrorState
+                title="خطا در دریافت نمونه‌کارها"
+                text="اتصال به سرور برقرار نشد."
+                onRetry={() => portfolioQ.refetch()}
+              />
+            </div>
+          ) : !items.length ? (
+            <div className="py-12">
+              <EmptyState
+                title="نمونه‌کاری در این بخش ثبت نشده است"
+                text="به‌زودی نمونه‌کارهای جدید اضافه خواهد شد."
+              />
+            </div>
+          ) : (
+            <ul className="mt-8 grid grid-cols-2 gap-4 sm:mt-10 sm:gap-6 lg:auto-rows-[23rem] lg:grid-cols-12 lg:gap-x-8 lg:gap-y-10">
+              {items.map((item, index) => (
+                <li
+                  key={item.id}
+                  className={cn("relative aspect-[4/5] lg:aspect-auto", tileSpan(index, items.length))}
+                >
+                  <PortfolioTile item={item} fill className="h-full" onOpen={(picked) => openPhoto(picked.id)} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
         <div className="mt-14 text-center">
           <Btn to="/book" size="lg">
@@ -228,7 +255,7 @@ export default function Portfolio() {
         </div>
       </Container>
 
-      {activeId !== null ? <Viewer items={viewerItems} activeId={activeId} onClose={closeViewer} onSelectId={openPhoto} /> : null}
+      {activePhotoValid ? <Viewer items={viewerItems} activeId={activeId} onClose={closeViewer} onSelectId={openPhoto} /> : null}
       <FinalCta />
     </>
   );
