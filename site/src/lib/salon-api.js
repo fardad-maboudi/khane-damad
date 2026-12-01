@@ -164,7 +164,8 @@ async function fetchSlots({ from, to, serviceId, resourceId }, catalog) {
       (s) => (!serviceId || s.service === serviceId) && (!resourceId || s.resource === resourceId),
     );
   }
-  return [...(await listAvailability({ from, to, serviceId, resourceId }))];
+  const rows = await listAvailability({ from, to, serviceId, resourceId });
+  return Array.isArray(rows) ? rows : [];
 }
 
 /** Days that still have at least one free slot for this service/barber. */

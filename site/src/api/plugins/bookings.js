@@ -18,6 +18,75 @@ const idOf = (row) => (row && typeof row === "object" ? String(row._id ?? row.id
 const asList = (payload) =>
   Array.isArray(payload) ? payload : (payload?.items ?? payload?.rows ?? payload?.records ?? payload?.data ?? []);
 
+const listIn = (payload) =>
+  Array.isArray(payload)
+    ? payload
+    : (payload?.slots ?? payload?.items ?? payload?.rows ?? payload?.records ?? payload?.data ?? null);
+
+const toIso = (value) => {
+  if (value == null || value === "") return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  if (typeof value === "number") return new Date(value).toISOString();
+  // BSON/Mongo wrappers such as `{ $date: … }` or `{ iso: … }`.
+  if (typeof value === "object") return toIso(value.$date ?? value.iso ?? value.value ?? null);
+  const text = String(value);
+  const parsed = new Date(text.length <= 10 ? `${text}T00:00:00.000Z` : text);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+};
+
+/** `service`/`resource` arrive as an id, a populated row, or a wrapped id. */
+const refId = (value) => {
+  if (value == null) return "";
+  if (typeof value === "object") return String(value._id ?? value.id ?? value.$id ?? "");
+  return String(value);
+};
+
+/**
+ * Slots are normalised here rather than trusted.
+ *
+ * `client.bookings.listAvailability` hands the whole body to a strict Zod
+ * contract; a slot without `capacity`, a BSON `$date`, or an enveloped body makes
+ * it throw, and a perfectly good 200 turns into "دریافت زمان‌ها ممکن نشد" in the
+ * UI with nothing red in the network tab. The calendar only needs a start, an
+ * end and a capacity, so we keep the rows that have those and drop the rest.
+ */
+function normalizeSlots(payload) {
+  let rows = listIn(payload);
+  if (rows && !Array.isArray(rows)) rows = listIn(rows); // one level of { data: { slots } }
+  if (!Array.isArray(rows)) {
+    if (import.meta.env?.DEV && payload != null) {
+      console.warn("[joorchin] availability: no slot array in payload", payload);
+    }
+    return [];
+  }
+  const slots = [];
+  for (const row of rows) {
+    const startsAt = toIso(row?.startsAt ?? row?.start);
+    const endsAt = toIso(row?.endsAt ?? row?.end);
+    if (!startsAt || !endsAt) continue;
+    const capacity = Number(row.capacity ?? row.capacityTotal ?? row.remaining ?? 1);
+    slots.push({
+      ...row,
+      id: String(row.id ?? row._id ?? ""),
+      _id: String(row._id ?? row.id ?? ""),
+      startsAt,
+      endsAt,
+      capacity: Number.isFinite(capacity) ? capacity : 1,
+      available: row.available !== false,
+      service: refId(row.service),
+      resource: refId(row.resource),
+    });
+  }
+  if (import.meta.env?.DEV && slots.length !== rows.length) {
+    console.warn("[joorchin] availability: kept", slots.length, "of", rows.length, "rows; sample:", rows[0]);
+  }
+  if (import.meta.env?.DEV && slots.length && !globalThis.__joorchinSlotSample) {
+    globalThis.__joorchinSlotSample = true;
+    console.info("[joorchin] availability sample slot:", slots[0]);
+  }
+  return slots;
+}
+
 function ensureGuestSession(explicit) {
   const existing = explicit ?? readBookingSession();
   if (existing) return existing;
@@ -87,8 +156,18 @@ export function listResources() {
 
 export function listAvailability(query = {}) {
   const { from, to, serviceId, resourceId } = query;
+  const params = { from, to, serviceId, resourceId };
   return withBookingsFallback(
-    (client) => client.bookings.listAvailability({ from, to, serviceId, resourceId }),
+    async (client) => {
+      // Raw route first: no contract validation, so a newer shape still renders.
+      const plugin = client.site.plugin(PLUGIN);
+      try {
+        return normalizeSlots(await plugin.action("availability", { query: params }));
+      } catch (error) {
+        if (![400, 404, 405].includes(statusOf(error))) throw error;
+        return normalizeSlots(await client.bookings.listAvailability(params));
+      }
+    },
     async (client) => {
       const filter = {};
       if (serviceId) filter.service = serviceId;
@@ -98,7 +177,7 @@ export function listAvailability(query = {}) {
         : await client.entities.booking_slot.list("startsAt", 1000);
       const fromMs = from ? new Date(from).getTime() : -Infinity;
       const toMs = to ? new Date(to).getTime() : Infinity;
-      return asList(rows).filter((slot) => {
+      return normalizeSlots(rows).filter((slot) => {
         const startMs = new Date(slot.startsAt).getTime();
         if (startMs < fromMs || startMs >= toMs) return false;
         if (serviceId && idOf(slot.service) !== String(serviceId)) return false;

@@ -447,7 +447,16 @@ export default function BookingFlow() {
                 {heading("step-2-heading", "انتخاب روز و ساعت حضور", "فقط ساعت‌های واقعاً آزاد و بدون تداخل نمایش داده می‌شود.")}
                 {notice ? <p role="alert" className="mb-5 rounded-xl border border-danger-600/30 bg-danger-50 px-4 py-3 text-sm text-danger-900">{notice}</p> : null}
                 {range.isLoading ? <Spinner label="در حال بررسی تقویم استادکار…" /> : null}
-                {range.isError ? <ErrorState title="دریافت زمان‌ها ممکن نشد" text="لطفاً دوباره تلاش کنید." onRetry={() => range.refetch()} /> : null}
+                {range.isError ? (
+                  <>
+                    <ErrorState title="دریافت زمان‌ها ممکن نشد" text="لطفاً دوباره تلاش کنید." onRetry={() => range.refetch()} />
+                    {import.meta.env.DEV && range.error?.message ? (
+                      <p className="mt-2 text-xs text-neutral-500" dir="ltr">
+                        {range.error.message}
+                      </p>
+                    ) : null}
+                  </>
+                ) : null}
                 {range.data ? (
                   Object.keys(range.data).length === 0 ? (
                     <EmptyState
