@@ -1,0 +1,480 @@
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CalendarPlus, RefreshCw } from "lucide-react";
+import { Btn, EmptyState, ErrorState, Spinner } from "@/components/salon/ui.jsx";
+import { generateSlots } from "@/api/backoffice/bookings";
+import { formatDateLong, formatPrice, formatTime, toFa } from "@/lib/fa.js";
+import { cn } from "@/lib/utils";
+import {
+  AdminModal,
+  CheckboxField,
+  Field,
+  FormError,
+  RowActions,
+  SectionToolbar,
+  WEEKDAYS_FA,
+  fromDatetimeLocalValue,
+  idOf,
+  inputCls,
+  toDatetimeLocalValue,
+  useAdminCollection,
+  weekdayLabel,
+} from "../components.jsx";
+
+/* -------------------------------------------------------------------------- */
+/* Schedules (booking_schedule)                                               */
+/* -------------------------------------------------------------------------- */
+
+const EMPTY_SCHEDULE = {
+  resource: "",
+  service: "",
+  weekday: 6,
+  startTime: "10:00",
+  endTime: "21:00",
+  slotIntervalMinutes: 30,
+  active: true,
+};
+
+export function SchedulesTab() {
+  const schedulesQ = useAdminCollection("booking_schedule", { limit: 500 });
+  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
+
+  const [filterResource, setFilterResource] = useState("all");
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_SCHEDULE);
+  const [formError, setFormError] = useState(null);
+
+  const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
+  const serviceById = useMemo(() => new Map(servicesQ.items.map((s) => [idOf(s), s])), [servicesQ.items]);
+
+  const filtered = useMemo(
+    () => schedulesQ.items.filter((row) => filterResource === "all" || idOf(row.resource) === filterResource),
+    [schedulesQ.items, filterResource],
+  );
+
+  function openCreate() {
+    setEditing("new");
+    setFormError(null);
+    setForm({
+      ...EMPTY_SCHEDULE,
+      resource: idOf(resourcesQ.items[0]),
+      service: idOf(servicesQ.items[0]),
+    });
+  }
+
+  function openEdit(row) {
+    setEditing(idOf(row));
+    setFormError(null);
+    setForm({
+      resource: idOf(row.resource),
+      service: idOf(row.service),
+      weekday: Number(row.weekday ?? 6),
+      startTime: row.startTime || "10:00",
+      endTime: row.endTime || "21:00",
+      slotIntervalMinutes: Number(row.slotIntervalMinutes) || 30,
+      active: row.active !== false,
+    });
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setFormError(null);
+    const body = {
+      resource: form.resource,
+      service: form.service,
+      weekday: Number(form.weekday),
+      startTime: form.startTime,
+      endTime: form.endTime,
+      slotIntervalMinutes: Math.max(5, Number(form.slotIntervalMinutes) || 30),
+      active: Boolean(form.active),
+    };
+    try {
+      if (editing === "new") await schedulesQ.createMutation.mutateAsync(body);
+      else await schedulesQ.updateMutation.mutateAsync({ id: editing, body });
+      setEditing(null);
+    } catch (err) {
+      setFormError(err);
+    }
+  }
+
+  if (schedulesQ.isLoading) return <Spinner label="در حال بارگذاری برنامه‌های کاری…" />;
+  if (schedulesQ.isError) return <ErrorState title="خطا در دریافت برنامه‌ها" text="اتصال به سرور برقرار نشد." onRetry={() => schedulesQ.refetch()} />;
+
+  return (
+    <div>
+      <SectionToolbar
+        title="برنامه کاری هفتگی"
+        subtitle="ساعت کاری هر آرایشگر برای هر خدمت در روزهای هفته"
+        count={filtered.length}
+        onAdd={openCreate}
+        addLabel="ساعت کاری جدید"
+        extra={
+          <select
+            className="h-9 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold text-forest-900"
+            value={filterResource}
+            onChange={(e) => setFilterResource(e.target.value)}
+          >
+            <option value="all">همه آرایشگرها</option>
+            {resourcesQ.items.map((r) => (
+              <option key={idOf(r)} value={idOf(r)}>{r.name}</option>
+            ))}
+          </select>
+        }
+      />
+
+      {!filtered.length ? (
+        <EmptyState title="برنامه کاری ثبت نشده است" text="برای تولید اسلات‌های نوبت‌دهی، برنامه کاری اضافه کنید." />
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {filtered.map((row) => {
+            const id = idOf(row);
+            const res = resourceById.get(idOf(row.resource));
+            const srv = serviceById.get(idOf(row.service));
+            return (
+              <article key={id} className={cn("flex items-center justify-between gap-3 rounded-2xl border bg-ivory-50 p-4", row.active === false ? "border-ivory-200 opacity-65" : "border-ivory-300")}>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-xs font-bold text-forest-900">
+                      {weekdayLabel(row.weekday)}
+                    </span>
+                    <span className="text-sm font-extrabold text-forest-900">{res?.name || "آرایشگر"}</span>
+                    {row.active === false ? (
+                      <span className="rounded-full bg-danger-100 px-2 py-0.5 text-[0.68rem] font-bold text-danger-700">غیرفعال</span>
+                    ) : null}
+                  </div>
+                  <p className="text-xs text-neutral-700">
+                    {srv?.name || "خدمت"} · <span className="num font-semibold" dir="ltr">{row.startTime} - {row.endTime}</span> · گام <span className="num">{toFa(row.slotIntervalMinutes)}</span> دقیقه
+                  </p>
+                </div>
+                <RowActions
+                  onEdit={() => openEdit(row)}
+                  deleting={schedulesQ.removeMutation.isPending}
+                  onDelete={() => {
+                    if (window.confirm("این برنامه کاری حذف شود؟")) schedulesQ.removeMutation.mutate(id);
+                  }}
+                />
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {editing ? (
+        <AdminModal title={editing === "new" ? "افزودن برنامه کاری" : "ویرایش برنامه کاری"} onClose={() => setEditing(null)}>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="آرایشگر / منبع">
+                <select className={inputCls} required value={form.resource} onChange={(e) => setForm({ ...form, resource: e.target.value })}>
+                  <option value="">انتخاب کنید…</option>
+                  {resourcesQ.items.map((r) => <option key={idOf(r)} value={idOf(r)}>{r.name}</option>)}
+                </select>
+              </Field>
+              <Field label="خدمت">
+                <select className={inputCls} required value={form.service} onChange={(e) => setForm({ ...form, service: e.target.value })}>
+                  <option value="">انتخاب کنید…</option>
+                  {servicesQ.items.map((s) => <option key={idOf(s)} value={idOf(s)}>{s.name}</option>)}
+                </select>
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Field label="روز هفته" className="sm:col-span-2">
+                <select className={inputCls} value={form.weekday} onChange={(e) => setForm({ ...form, weekday: Number(e.target.value) })}>
+                  {WEEKDAYS_FA.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+                </select>
+              </Field>
+              <Field label="شروع">
+                <input type="time" dir="ltr" required className={inputCls} value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} />
+              </Field>
+              <Field label="پایان">
+                <input type="time" dir="ltr" required className={inputCls} value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="فاصله اسلات‌ها (دقیقه)">
+              <input type="number" min="5" dir="ltr" required className={inputCls} value={form.slotIntervalMinutes} onChange={(e) => setForm({ ...form, slotIntervalMinutes: e.target.value })} />
+            </Field>
+            <CheckboxField label="فعال" checked={form.active} onChange={(val) => setForm({ ...form, active: val })} />
+            <FormError error={formError} />
+            <div className="flex justify-end gap-2.5 pt-2">
+              <Btn type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>انصراف</Btn>
+              <Btn type="submit" size="sm" disabled={schedulesQ.createMutation.isPending || schedulesQ.updateMutation.isPending}>ذخیره</Btn>
+            </div>
+          </form>
+        </AdminModal>
+      ) : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Time-off (booking_timeoff)                                                 */
+/* -------------------------------------------------------------------------- */
+
+const TIMEOFF_KINDS = {
+  vacation: "مرخصی",
+  holiday: "تعطیل رسمی",
+  closure: "تعطیلی سالن",
+  sick: "استعلاجی",
+  maintenance: "تعمیرات",
+  other: "سایر",
+};
+
+const EMPTY_TIMEOFF = {
+  resource: "",
+  startsAt: "",
+  endsAt: "",
+  allDay: true,
+  kind: "vacation",
+  recurrence: "none",
+  reason: "",
+};
+
+export function TimeoffTab() {
+  const timeoffQ = useAdminCollection("booking_timeoff", { limit: 500 });
+  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
+
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState(EMPTY_TIMEOFF);
+  const [formError, setFormError] = useState(null);
+
+  function openCreate() {
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setHours(23, 59, 0, 0);
+    setEditing("new");
+    setFormError(null);
+    setForm({
+      ...EMPTY_TIMEOFF,
+      resource: idOf(resourcesQ.items[0]),
+      startsAt: toDatetimeLocalValue(start.toISOString()),
+      endsAt: toDatetimeLocalValue(end.toISOString()),
+    });
+  }
+
+  function openEdit(row) {
+    setEditing(idOf(row));
+    setFormError(null);
+    setForm({
+      resource: idOf(row.resource),
+      startsAt: toDatetimeLocalValue(row.startsAt),
+      endsAt: toDatetimeLocalValue(row.endsAt),
+      allDay: row.allDay !== false,
+      kind: row.kind || "vacation",
+      recurrence: row.recurrence || "none",
+      reason: row.reason || "",
+    });
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setFormError(null);
+    const body = {
+      resource: form.resource || undefined,
+      startsAt: fromDatetimeLocalValue(form.startsAt),
+      endsAt: fromDatetimeLocalValue(form.endsAt),
+      allDay: Boolean(form.allDay),
+      kind: form.kind,
+      recurrence: form.recurrence,
+      reason: form.reason.trim() || undefined,
+    };
+    try {
+      if (editing === "new") await timeoffQ.createMutation.mutateAsync(body);
+      else await timeoffQ.updateMutation.mutateAsync({ id: editing, body });
+      setEditing(null);
+    } catch (err) {
+      setFormError(err);
+    }
+  }
+
+  if (timeoffQ.isLoading) return <Spinner label="در حال بارگذاری مرخصی‌ها…" />;
+  if (timeoffQ.isError) return <ErrorState title="خطا در دریافت مرخصی‌ها" text="اتصال به سرور برقرار نشد." onRetry={() => timeoffQ.refetch()} />;
+
+  return (
+    <div>
+      <SectionToolbar
+        title="مرخصی‌ها و تعطیلات"
+        subtitle="ثبت روزهای تعطیل سالن یا مرخصی آرایشگرها برای بسته شدن اسلات‌ها"
+        count={timeoffQ.items.length}
+        onAdd={openCreate}
+        addLabel="ثبت مرخصی"
+      />
+
+      {!timeoffQ.items.length ? (
+        <EmptyState title="مرخصی یا تعطیلاتی ثبت نشده است" text="در صورت نیاز می‌توانید بازه عدم حضور ثبت کنید." />
+      ) : (
+        <div className="space-y-3">
+          {timeoffQ.items.map((row) => {
+            const id = idOf(row);
+            const res = resourceById.get(idOf(row.resource));
+            return (
+              <article key={id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-ivory-300 bg-ivory-50 p-4">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-brass-200 px-2.5 py-0.5 text-xs font-bold text-brass-800">
+                      {TIMEOFF_KINDS[row.kind] || row.kind}
+                    </span>
+                    <h3 className="font-extrabold text-forest-900">{res?.name || "کل استودیو"}</h3>
+                  </div>
+                  <p className="text-xs text-neutral-700 num">
+                    از {row.startsAt ? `${formatDateLong(row.startsAt)} ${formatTime(row.startsAt)}` : "—"} تا{" "}
+                    {row.endsAt ? `${formatDateLong(row.endsAt)} ${formatTime(row.endsAt)}` : "—"}
+                  </p>
+                  {row.reason ? <p className="text-xs text-neutral-600">{row.reason}</p> : null}
+                </div>
+                <RowActions
+                  onEdit={() => openEdit(row)}
+                  deleting={timeoffQ.removeMutation.isPending}
+                  onDelete={() => {
+                    if (window.confirm("این مرخصی حذف شود؟")) timeoffQ.removeMutation.mutate(id);
+                  }}
+                />
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {editing ? (
+        <AdminModal title={editing === "new" ? "ثبت مرخصی / تعطیلات" : "ویرایش مرخصی"} onClose={() => setEditing(null)}>
+          <form onSubmit={submit} className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="آرایشگر (خالی = کل استودیو)">
+                <select className={inputCls} value={form.resource} onChange={(e) => setForm({ ...form, resource: e.target.value })}>
+                  <option value="">همه / کل استودیو</option>
+                  {resourcesQ.items.map((r) => <option key={idOf(r)} value={idOf(r)}>{r.name}</option>)}
+                </select>
+              </Field>
+              <Field label="نوع">
+                <select className={inputCls} value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+                  {Object.entries(TIMEOFF_KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </Field>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="شروع">
+                <input type="datetime-local" dir="ltr" required className={inputCls} value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} />
+              </Field>
+              <Field label="پایان">
+                <input type="datetime-local" dir="ltr" required className={inputCls} value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} />
+              </Field>
+            </div>
+            <Field label="توضیح / دلیل">
+              <input className={inputCls} value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
+            </Field>
+            <CheckboxField label="تمام روز" checked={form.allDay} onChange={(val) => setForm({ ...form, allDay: val })} />
+            <FormError error={formError} />
+            <div className="flex justify-end gap-2.5 pt-2">
+              <Btn type="button" variant="outline" size="sm" onClick={() => setEditing(null)}>انصراف</Btn>
+              <Btn type="submit" size="sm" disabled={timeoffQ.createMutation.isPending || timeoffQ.updateMutation.isPending}>ذخیره</Btn>
+            </div>
+          </form>
+        </AdminModal>
+      ) : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Slots (booking_slot)                                                       */
+/* -------------------------------------------------------------------------- */
+
+export function SlotsTab() {
+  const queryClient = useQueryClient();
+  const slotsQ = useAdminCollection("booking_slot", { sort: "startsAt", limit: 500 });
+  const resourcesQ = useAdminCollection("booking_resource", { sort: "sortOrder", limit: 200 });
+  const servicesQ = useAdminCollection("booking_service", { sort: "sortOrder", limit: 200 });
+
+  const [daysAhead, setDaysAhead] = useState(21);
+  const [genResource, setGenResource] = useState("");
+  const [notice, setNotice] = useState(null);
+
+  const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
+  const serviceById = useMemo(() => new Map(servicesQ.items.map((s) => [idOf(s), s])), [servicesQ.items]);
+
+  const generateMutation = useMutation({
+    mutationFn: () =>
+      generateSlots({
+        daysAhead: Math.max(1, Number(daysAhead) || 21),
+        resourceId: genResource || undefined,
+      }),
+    onSuccess: (res) => {
+      setNotice(`تولید اسلات انجام شد${res?.created != null ? ` (${toFa(res.created)} اسلات جدید)` : ""}.`);
+      queryClient.invalidateQueries({ queryKey: ["admin", "booking_slot"] });
+      queryClient.invalidateQueries({ queryKey: ["salon"] });
+    },
+  });
+
+  if (slotsQ.isLoading) return <Spinner label="در حال بارگذاری اسلات‌ها…" />;
+  if (slotsQ.isError) return <ErrorState title="خطا در دریافت اسلات‌ها" text="اتصال به سرور برقرار نشد." onRetry={() => slotsQ.refetch()} />;
+
+  return (
+    <div>
+      <SectionToolbar
+        title="اسلات‌های زمانی"
+        subtitle="مشاهده اسلات‌های تولیدشده و ساخت اسلات جدید از روی برنامه‌های کاری"
+        count={slotsQ.items.length}
+      />
+
+      <div className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl border border-ivory-300 bg-ivory-50 p-4">
+        <Field label="تعداد روز آینده" className="w-36">
+          <input type="number" min="1" max="90" dir="ltr" className={inputCls} value={daysAhead} onChange={(e) => setDaysAhead(e.target.value)} />
+        </Field>
+        <Field label="آرایشگر (اختیاری)" className="min-w-[12rem] flex-1">
+          <select className={inputCls} value={genResource} onChange={(e) => setGenResource(e.target.value)}>
+            <option value="">همه آرایشگرها</option>
+            {resourcesQ.items.map((r) => <option key={idOf(r)} value={idOf(r)}>{r.name}</option>)}
+          </select>
+        </Field>
+        <Btn size="sm" disabled={generateMutation.isPending} onClick={() => generateMutation.mutate()}>
+          {generateMutation.isPending ? <RefreshCw className="size-4 animate-spin" aria-hidden /> : <CalendarPlus className="size-4" aria-hidden />}
+          تولید اسلات‌های جدید
+        </Btn>
+      </div>
+
+      {notice ? <p className="mb-4 rounded-xl bg-forest-100 px-4 py-2.5 text-xs font-bold text-forest-900">{notice}</p> : null}
+      <FormError error={generateMutation.error} />
+
+      {!slotsQ.items.length ? (
+        <EmptyState title="اسلاتی وجود ندارد" text="از دکمه بالا برای تولید اسلات از روی برنامه‌های کاری استفاده کنید." />
+      ) : (
+        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          {slotsQ.items.slice(0, 120).map((slot) => {
+            const id = idOf(slot);
+            const res = resourceById.get(idOf(slot.resource));
+            const srv = serviceById.get(idOf(slot.service));
+            const avail = slot.available !== false && Number(slot.capacity ?? 1) > 0;
+            return (
+              <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-ivory-300 bg-ivory-50 px-3.5 py-2.5 text-xs">
+                <div className="min-w-0">
+                  <p className="font-bold text-forest-900 truncate">{srv?.name || slot.title || "اسلات"} · {res?.name || "—"}</p>
+                  <p className="mt-0.5 text-neutral-600 num">
+                    {slot.startsAt ? `${formatDateLong(slot.startsAt)} · ${formatTime(slot.startsAt)}` : "—"}
+                    {slot.price ? ` · ${formatPrice(slot.price)}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => slotsQ.updateMutation.mutate({ id, body: { available: !avail } })}
+                    className={cn(
+                      "rounded-full px-2.5 py-1 text-[0.68rem] font-bold",
+                      avail ? "bg-forest-100 text-forest-800" : "bg-danger-100 text-danger-700",
+                    )}
+                  >
+                    {avail ? "آزاد" : "بسته"}
+                  </button>
+                  <RowActions
+                    deleting={slotsQ.removeMutation.isPending}
+                    onDelete={() => slotsQ.removeMutation.mutate(id)}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

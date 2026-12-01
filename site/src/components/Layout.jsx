@@ -36,7 +36,7 @@ function ProfileStatusIcon({ signedIn, className }) {
   );
 }
 
-const HIDE_STICKY = /^\/(book|bookings|salon)(\/|$)/;
+const HIDE_STICKY = /^\/(book|bookings|salon|admin)(\/|$)/;
 
 function MobileMenu({ open, onClose, signedIn }) {
   const panelRef = useRef(null);

@@ -16,6 +16,7 @@ import Profile from "@/pages/Profile.jsx";
 import Appointments from "@/pages/Salon/Appointments.jsx";
 import Setup from "@/pages/Salon/Setup.jsx";
 import StaffLogin from "@/pages/Salon/Login.jsx";
+import AdminDashboard from "@/pages/Admin/index.jsx";
 import BookingsBook from "@/pages/Bookings/Book.jsx";
 import BookingsEvents from "@/pages/Bookings/Events.jsx";
 import BookingsManage from "@/pages/Bookings/Manage.jsx";
@@ -57,6 +58,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/bookings/events" element={<BookingsEvents />} />
             <Route path="/bookings/manage" element={<BookingsManage />} />
             <Route path="/bookings/my-bookings" element={<BookingsMyBookings />} />
+            <Route path="/admin" element={<AdminDashboard />} />
             <Route path="/admin/login" element={<Navigate to="/salon/login" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

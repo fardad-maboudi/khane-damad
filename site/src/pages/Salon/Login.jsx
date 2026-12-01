@@ -62,7 +62,7 @@ export default function StaffLogin() {
       await loginStaffWithPassword(phone.trim(), password);
       await queryClient.invalidateQueries();
       setSignedIn(true);
-      navigate("/salon/setup", { replace: true });
+      navigate("/admin", { replace: true });
     } catch (e) {
       setError(messageFor(e));
     } finally {
@@ -79,7 +79,7 @@ export default function StaffLogin() {
       await loginStaff(phone.trim(), code.trim());
       await queryClient.invalidateQueries();
       setSignedIn(true);
-      navigate("/salon/setup", { replace: true });
+      navigate("/admin", { replace: true });
     } catch (e) {
       setError(messageFor(e));
     } finally {
@@ -131,10 +131,11 @@ export default function StaffLogin() {
               دسترسی مدیریت نوبت فعال است. می‌توانید داده‌های نمونه را راه‌اندازی کنید یا پنل نوبت‌ها را ببینید.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Btn to="/salon/setup">راه‌اندازی داده‌ها</Btn>
+              <Btn to="/admin">پنل مدیریت کامل</Btn>
               <Btn to="/salon/appointments" variant="outline">
                 پنل نوبت‌ها
               </Btn>
+              <Btn to="/salon/setup" variant="outline">راه‌اندازی داده‌ها</Btn>
               <Btn onClick={leave} disabled={busy} variant="ghost">
                 <LogOut className="size-4" aria-hidden /> خروج
               </Btn>
