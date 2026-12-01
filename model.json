@@ -1,0 +1,77 @@
+[
+  {
+    "name": "portfolio",
+    "schemaDefinition": {
+      "label": "نمونه‌کارها",
+      "description": "گالری مدل مو، فرم ریش، تحول داماد و فضای استودیو",
+      "required": [
+        "title",
+        "category",
+        "image"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "label": "عنوان نمونه‌کار",
+          "description": "عنوان نمایشی روی کارت و نمایشگر تصویر",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "label": "دسته‌بندی",
+          "description": "گروه نمایش در فیلتر صفحه نمونه‌کارها",
+          "enum": [
+            "haircut",
+            "beard",
+            "groom",
+            "studio"
+          ],
+          "enumLabels": {
+            "haircut": "مدل مو",
+            "beard": "ریش و اصلاح",
+            "groom": "تحول داماد",
+            "studio": "فضای استودیو"
+          },
+          "default": "haircut"
+        },
+        "image": {
+          "type": "string",
+          "label": "تصویر",
+          "description": "نشانی تصویر نمونه‌کار",
+          "format": "image"
+        },
+        "alt": {
+          "type": "string",
+          "label": "توضیح تصویر (Alt)",
+          "description": "متن جایگزین برای دسترسی‌پذیری و سئو"
+        },
+        "width": {
+          "type": "number",
+          "label": "عرض تصویر",
+          "description": "عرض تقریبی برای نسبت تصویر در نمایشگر",
+          "min": 1,
+          "default": 4000
+        },
+        "height": {
+          "type": "number",
+          "label": "ارتفاع تصویر",
+          "description": "ارتفاع تقریبی برای نسبت تصویر در نمایشگر",
+          "min": 1,
+          "default": 6000
+        },
+        "sortOrder": {
+          "type": "number",
+          "label": "ترتیب نمایش",
+          "description": "اولویت نمایش در گالری نمونه‌کارها",
+          "default": 0
+        },
+        "active": {
+          "type": "boolean",
+          "label": "فعال",
+          "description": "آیا در صفحه نمونه‌کارها نمایش داده شود",
+          "default": true
+        }
+      }
+    }
+  }
+]

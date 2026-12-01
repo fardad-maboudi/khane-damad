@@ -1,7 +1,8 @@
 import { contact, loyalty, reviews, teamExtras } from "@/content/salon.js";
 import { formatDateLong, formatTime, toEnDigits } from "@/lib/fa.js";
 
-export const averageRating = () => reviews.items.reduce((sum, r) => sum + r.rating, 0) / Math.max(1, reviews.items.length);
+export const averageRating = (items = reviews.items) =>
+  items.length ? items.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / items.length : 5;
 
 export function specialtiesOf(barber, services = []) {
   const extra = teamExtras[barber.name]?.specialties;
@@ -43,6 +44,6 @@ export function reminderLinks(phone, text) {
   const intl = digits.startsWith("98") ? digits : `98${digits.replace(/^0/, "")}`;
   return {
     whatsapp: `https://wa.me/${intl}?text=${encodeURIComponent(text)}`,
-    sms: `sms:+${intl}?&body=${encodeURIComponent(text)}`,
+    sms: `sms:+${intl}?body=${encodeURIComponent(text)}`,
   };
 }

@@ -12,8 +12,15 @@ import About from "@/pages/About.jsx";
 import Reviews from "@/pages/Reviews.jsx";
 import Contact from "@/pages/Contact.jsx";
 import Faq from "@/pages/Faq.jsx";
+import Profile from "@/pages/Profile.jsx";
 import Appointments from "@/pages/Salon/Appointments.jsx";
 import Setup from "@/pages/Salon/Setup.jsx";
+import StaffLogin from "@/pages/Salon/Login.jsx";
+import AdminDashboard from "@/pages/Admin/index.jsx";
+import BookingsBook from "@/pages/Bookings/Book.jsx";
+import BookingsEvents from "@/pages/Bookings/Events.jsx";
+import BookingsManage from "@/pages/Bookings/Manage.jsx";
+import BookingsMyBookings from "@/pages/Bookings/MyBookings.jsx";
 
 import "./index.css";
 
@@ -40,9 +47,19 @@ ReactDOM.createRoot(document.getElementById("root")).render(
             <Route path="/reviews" element={<Reviews />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/faq" element={<Faq />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/account" element={<Navigate to="/profile" replace />} />
             <Route path="/salon" element={<Navigate to="/salon/appointments" replace />} />
             <Route path="/salon/appointments" element={<Appointments />} />
             <Route path="/salon/setup" element={<Setup />} />
+            <Route path="/salon/login" element={<StaffLogin />} />
+            <Route path="/bookings" element={<Navigate to="/book" replace />} />
+            <Route path="/bookings/book" element={<BookingsBook />} />
+            <Route path="/bookings/events" element={<BookingsEvents />} />
+            <Route path="/bookings/manage" element={<BookingsManage />} />
+            <Route path="/bookings/my-bookings" element={<BookingsMyBookings />} />
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/login" element={<Navigate to="/salon/login" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>
