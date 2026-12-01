@@ -11,9 +11,11 @@
  * (network error or 502/503/504). Any other failure is surfaced to the visitor.
  */
 import { useQuery } from "@tanstack/react-query";
+import { getBackend, hasBackend, statusOf } from "@/api/joorchin.js";
 import { listServices, listResources, listAvailability, bookSlot, myCredits, purchaseServicePackage } from "@/api/plugins/bookings";
+import { reviews as fallbackReviews } from "@/content/salon.js";
 import seed from "@/seed/khane-damad.seed.json";
-import { dateKey, dayRange, addDays, todayKey, tehranHour } from "@/lib/fa.js";
+import { TEHRAN_TZ, dateKey, dayRange, addDays, todayKey, tehranHour } from "@/lib/fa.js";
 
 const idOf = (row) => String(row?._id ?? row?.id ?? "");
 
@@ -399,6 +401,99 @@ export function noteCreditUsed(creditId) {
 /* ------------------------------------------------------------------ */
 /* Hooks                                                               */
 /* ------------------------------------------------------------------ */
+
+const reviewMonthFormat = new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+  timeZone: TEHRAN_TZ,
+  month: "long",
+  year: "numeric",
+});
+
+function formatReviewDate(row) {
+  if (row?.date) return String(row.date);
+  const raw = row?.createdAt || row?.updatedAt;
+  if (!raw) return "";
+  const parsed = new Date(raw);
+  return Number.isNaN(parsed.getTime()) ? "" : reviewMonthFormat.format(parsed);
+}
+
+export function normalizeReview(row) {
+  return {
+    id: idOf(row),
+    name: row?.name || row?.author || row?.customerName || row?.reviewerName || "مشتری",
+    date: formatReviewDate(row),
+    rating: Math.min(5, Math.max(1, Number(row?.rating ?? row?.stars ?? row?.score ?? 5) || 5)),
+    service: row?.service || row?.serviceName || "",
+    text: row?.text || row?.comment || row?.content || row?.body || row?.message || row?.description || "",
+  };
+}
+
+const extractRows = (payload) =>
+  Array.isArray(payload)
+    ? payload
+    : (payload?.items ?? payload?.rows ?? payload?.records ?? payload?.data ?? payload?.results ?? payload?.list ?? []);
+
+let reviewsRouteWinner = null;
+
+async function fetchReviewsFromPlugin(client) {
+  const plugin = client.site.plugin("reviews");
+  const routes = [
+    { name: "action:reviews", run: () => plugin.action("reviews", { query: { limit: 200 } }) },
+    { name: "records:review", run: () => plugin.records("review").list({ limit: 200 }) },
+    { name: "records:reviews", run: () => plugin.records("reviews").list({ limit: 200 }) },
+    { name: "action:list", run: () => plugin.action("list", { query: { limit: 200 } }) },
+    { name: "action:root", run: () => plugin.action("", { query: { limit: 200 } }) },
+  ];
+  const ordered = reviewsRouteWinner
+    ? [...routes].sort((a, b) => (a.name === reviewsRouteWinner ? -1 : b.name === reviewsRouteWinner ? 1 : 0))
+    : routes;
+  let failure;
+  for (const route of ordered) {
+    try {
+      const value = await route.run();
+      reviewsRouteWinner = route.name;
+      return value;
+    } catch (error) {
+      failure = error;
+      const status = statusOf(error);
+      const msg = String(error?.message ?? "");
+      if (status === 403 && /not installed|نصب نشده/i.test(msg)) throw error;
+      if (![400, 404, 405].includes(status)) throw error;
+    }
+  }
+  throw failure;
+}
+
+export async function loadReviews() {
+  if (!hasBackend) return { items: fallbackReviews.items, demo: true };
+  try {
+    const client = await getBackend();
+    if (!client) return { items: fallbackReviews.items, demo: true };
+    let payload;
+    try {
+      payload = await fetchReviewsFromPlugin(client);
+    } catch (pluginError) {
+      const status = statusOf(pluginError);
+      if (status !== 403 && status !== 404) throw pluginError;
+      payload = await client.entities.review.list("-createdAt", 200);
+    }
+    const rows = extractRows(payload);
+    const items = rows
+      .filter((row) => row?.active !== false && row?.approved !== false && row?.published !== false && row?.status !== "rejected" && row?.status !== "pending")
+      .sort((a, b) => new Date(b?.createdAt ?? 0).getTime() - new Date(a?.createdAt ?? 0).getTime())
+      .map(normalizeReview)
+      .filter((item) => item.text);
+    return { items, demo: false };
+  } catch (error) {
+    if (isUnreachable(error) || [401, 403, 404].includes(statusOf(error))) {
+      return { items: fallbackReviews.items, demo: true };
+    }
+    throw error;
+  }
+}
+
+export function useReviews() {
+  return useQuery({ queryKey: ["salon", "reviews"], queryFn: loadReviews, staleTime: 60_000 });
+}
 
 export function useCatalog() {
   return useQuery({ queryKey: ["salon", "catalog"], queryFn: loadCatalog, staleTime: 60_000 });

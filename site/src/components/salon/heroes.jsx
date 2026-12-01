@@ -278,8 +278,8 @@ export function AboutHero() {
 
 /* --------------------------------- reviews -------------------------------- */
 
-export function ReviewsHero({ rating = 5 }) {
-  const quotes = [reviews.items[0], reviews.items[2]];
+export function ReviewsHero({ rating = 5, items = reviews.items }) {
+  const quotes = [items[0], items[2] ?? items[1]].filter(Boolean);
   return (
     <section aria-labelledby="reviews-hero-title" className="relative overflow-hidden border-b border-ivory-300/80">
       <div aria-hidden className="paper-canvas pointer-events-none absolute inset-0" />
@@ -309,7 +309,7 @@ export function ReviewsHero({ rating = 5 }) {
               </div>
             </div>
             <p className="pb-1 text-sm leading-7 text-neutral-700">
-              میانگین امتیاز از <span className="num font-bold text-forest-900">{toFa(reviews.items.length)}</span> دیدگاه ثبت‌شده
+              میانگین امتیاز از <span className="num font-bold text-forest-900">{toFa(items.length)}</span> دیدگاه ثبت‌شده
             </p>
           </div>
         </div>
@@ -321,7 +321,7 @@ export function ReviewsHero({ rating = 5 }) {
           </p>
           {quotes.map((q, i) => (
             <figure
-              key={q.name}
+              key={q.id || `${q.name}-${i}`}
               className={cn(
                 "enter-fade absolute w-[86%] rounded-[1.4rem] border border-ivory-300 bg-ivory-50 p-5 shadow-[0_26px_50px_-30px_rgb(15_32_25/0.5)] sm:p-6",
                 i === 0 ? "start-0 top-0 -rotate-2" : "end-0 bottom-0 rotate-1",
@@ -330,12 +330,12 @@ export function ReviewsHero({ rating = 5 }) {
             >
               <div className="flex items-center justify-between gap-3">
                 <Stars value={q.rating} size={13} />
-                <span className="text-[0.68rem] font-bold text-brass-700">{q.service}</span>
+                {q.service ? <span className="text-[0.68rem] font-bold text-brass-700">{q.service}</span> : null}
               </div>
               <blockquote className="mt-3 line-clamp-3 text-sm leading-7 text-charcoal-800">«{q.text}»</blockquote>
               <figcaption className="mt-3 flex items-center gap-2 text-xs font-bold text-forest-900">
                 <span className="grid size-7 place-items-center rounded-full bg-forest-800/[0.08] text-[0.7rem] font-extrabold text-forest-800">
-                  {q.name.slice(0, 1)}
+                  {(q.name || "م").slice(0, 1)}
                 </span>
                 {q.name}
               </figcaption>

@@ -16,12 +16,12 @@ import {
   ServiceCardSkeleton,
 } from "@/components/salon/sections.jsx";
 import { averageRating } from "@/lib/salon-helpers.js";
-import { brand, contact, hero, offer, portfolio, reviews } from "@/content/salon.js";
+import { brand, contact, hero, offer, portfolio } from "@/content/salon.js";
 import { toFa } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
-import { groupServices, useCatalog } from "@/lib/salon-api.js";
+import { groupServices, useCatalog, useReviews } from "@/lib/salon-api.js";
 
-function Hero({ counts }) {
+function Hero({ counts, rating = 5 }) {
   const words = hero.title.split(" ");
   return (
     <section className="relative overflow-hidden border-b border-ivory-300/70 bg-ivory-50/70" aria-labelledby="hero-title">
@@ -92,9 +92,9 @@ function Hero({ counts }) {
             className="hero-rise absolute bottom-0 end-2 flex items-center gap-3.5 rounded-2xl border border-brass-400/50 bg-ivory-50/95 px-4 py-3.5 shadow-[0_20px_44px_-18px_rgb(15_32_25/0.5)] backdrop-blur-md sm:end-8"
             style={{ "--i": 8 }}
           >
-            <Stars value={averageRating()} size={16} />
+            <Stars value={rating} size={16} />
             <div className="border-s border-ivory-300 ps-3.5 text-sm leading-tight">
-              <p className="font-extrabold text-forest-900 num">{toFa(averageRating().toFixed(1))} از ۵ امتیاز رضایت</p>
+              <p className="font-extrabold text-forest-900 num">{toFa(rating.toFixed(1))} از ۵ امتیاز رضایت</p>
               <p className="mt-0.5 text-xs text-neutral-600">{counts}</p>
             </div>
           </div>
@@ -258,8 +258,8 @@ function WorkSection() {
   );
 }
 
-function ReviewsSection() {
-  const rating = averageRating();
+function ReviewsSection({ items = [] }) {
+  const rating = averageRating(items);
   return (
     <section aria-labelledby="reviews-title" className="border-y border-ivory-300/80 bg-ivory-50 py-[var(--space-section)]">
       <Container>
@@ -274,13 +274,13 @@ function ReviewsSection() {
             <p className="text-4xl font-extrabold text-forest-900 num sm:text-5xl">{toFa(rating.toFixed(1))}</p>
             <div>
               <Stars value={rating} size={17} />
-              <p className="mt-1 text-xs font-semibold text-neutral-600">میانگین {toFa(reviews.items.length)} دیدگاه ثبت‌شده</p>
+              <p className="mt-1 text-xs font-semibold text-neutral-600">میانگین {toFa(items.length)} دیدگاه ثبت‌شده</p>
             </div>
           </div>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {reviews.items.slice(0, 3).map((review, index) => (
-            <Reveal key={review.name + review.date} delay={index * 90}>
+          {items.slice(0, 3).map((review, index) => (
+            <Reveal key={review.id || `${review.name}-${review.date}-${index}`} delay={index * 90}>
               <ReviewCard review={review} featured={index === 1} />
             </Reveal>
           ))}
@@ -325,6 +325,9 @@ function TeamSection({ catalog }) {
 
 export default function Home() {
   const catalog = useCatalog();
+  const reviewsQuery = useReviews();
+  const reviewItems = reviewsQuery.data?.items ?? [];
+  const rating = averageRating(reviewItems);
   const counts = catalog.data ? `${toFa(catalog.data.barbers.length)} استادکار · ${toFa(catalog.data.services.length)} خدمت تخصصی` : "تیم حرفه‌ای لاهیجان";
   return (
     <>
@@ -345,12 +348,12 @@ export default function Home() {
           }),
         }}
       />
-      <Hero counts={counts} />
+      <Hero counts={counts} rating={rating} />
       <CraftRibbon />
       <ServicesSection catalog={catalog} />
       <OfferSection services={catalog.data?.services} />
       <WorkSection />
-      <ReviewsSection />
+      <ReviewsSection items={reviewItems} />
       <TeamSection catalog={catalog} />
       <LoyaltyBand />
       <LocationSection />

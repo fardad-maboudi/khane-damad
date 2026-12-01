@@ -154,9 +154,13 @@ export function ReviewCard({ review, featured = false }) {
       <figcaption className={cn("mt-6 flex items-center justify-between gap-3 border-t pt-4", featured ? "border-ivory-50/15" : "border-ivory-200")}>
         <div>
           <p className={cn("font-bold", featured ? "text-ivory-50" : "text-forest-900")}>{review.name}</p>
-          <p className={cn("mt-0.5 text-xs", featured ? "text-brass-200" : "text-neutral-600")}>
-            {review.service} · <span className="num">{review.date}</span>
-          </p>
+          {(review.service || review.date) ? (
+            <p className={cn("mt-0.5 text-xs", featured ? "text-brass-200" : "text-neutral-600")}>
+              {review.service}
+              {review.service && review.date ? " · " : ""}
+              {review.date ? <span className="num">{review.date}</span> : null}
+            </p>
+          ) : null}
         </div>
         <span className={cn("rounded-full px-2.5 py-0.5 text-[0.7rem] font-semibold", featured ? "bg-ivory-50/10 text-brass-200" : "bg-forest-50 text-forest-800")}>
           مراجعه ثبت‌شده
