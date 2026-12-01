@@ -121,7 +121,7 @@ export function ServicesHero({ groups = [] }) {
           <div className="relative mx-auto w-full max-w-sm pb-10 pe-4 sm:pe-6 lg:max-w-md lg:pb-14">
             <div aria-hidden className="paper-canvas pointer-events-none absolute inset-x-6 top-6 bottom-16 rounded-t-[999px] rounded-b-[2rem] opacity-80" />
             <div className="enter-clip relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.75rem] border border-brass-400/50 shadow-[0_30px_60px_-30px_rgb(15_32_25/0.55)]" style={{ "--i": 2 }}>
-              <Photo id={3998419} alt="فرم‌دهی ریش با قیچی در خانه داماد" fill priority sizes="(min-width: 1024px) 34vw, 80vw" />
+              <Photo src="https://api.joorchin.site/assets/58d547f2-d3a9-4cab-a8cb-d5c698a99d80?width=360&format=webp&quality=80" alt="فرم‌دهی ریش با قیچی در خانه داماد" fill priority />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/35 via-transparent to-transparent" />
             </div>
             <ArchFrame className="-inset-x-2 inset-y-3 rounded-t-[999px] rounded-b-[2rem]" />
@@ -413,7 +413,7 @@ export function ContactHero() {
             </div>
 
             <div className="relative order-1 min-h-[17rem] lg:order-2 lg:min-h-full">
-              <Photo id={6956293} alt="فضای استودیو خانه داماد در لاهیجان" fill priority sizes="(min-width: 1024px) 40vw, 92vw" />
+              <Photo src="https://api.joorchin.site/assets/2e1cde80-403f-42c5-bd57-874101fead37" alt="فضای استودیو خانه داماد در لاهیجان" fill priority />
               <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/70 via-forest-950/15 to-transparent lg:bg-gradient-to-l lg:from-transparent lg:via-transparent lg:to-forest-950/45" />
               <div className="enter absolute bottom-4 start-4 end-4 rounded-2xl border border-ivory-300/70 bg-ivory-50/95 p-4 shadow-[0_18px_40px_-22px_rgb(15_32_25/0.55)] backdrop-blur-sm sm:start-5 sm:end-auto sm:max-w-[19rem]" style={{ "--i": 3 }}>
                 <p className="flex items-center gap-2 text-[0.68rem] font-bold text-brass-700">
