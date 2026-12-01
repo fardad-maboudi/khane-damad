@@ -235,7 +235,7 @@ export function AboutHero() {
         {/* Arch portrait with a brass offset frame and a calligraphic seal. */}
         <div className="relative order-2 mx-auto w-full max-w-sm pb-8 lg:order-1 lg:mb-0 lg:max-w-none">
           <div className="enter-clip relative aspect-[4/5] overflow-hidden rounded-t-[999px] rounded-b-[1.75rem] border border-brass-400/50 shadow-[0_30px_64px_-32px_rgb(15_32_25/0.5)]" style={{ "--i": 1 }}>
-            <Photo id={about.image.id} alt={about.image.alt} fill priority sizes="(min-width: 1024px) 34vw, 82vw" />
+            <Photo id={about.image.id} src={about.image.src} alt={about.image.alt} fill priority sizes="(min-width: 1024px) 34vw, 82vw" />
             <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-t from-forest-950/30 via-transparent to-transparent" />
           </div>
           <ArchFrame className="-inset-x-2 inset-y-3" />

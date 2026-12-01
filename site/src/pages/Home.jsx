@@ -79,7 +79,16 @@ function Hero({ counts, rating = 5 }) {
             className="pointer-events-none absolute inset-y-3 end-0 start-3 rounded-t-[999px] rounded-b-[2rem] border border-brass-500/65 sm:inset-y-5 sm:start-6"
           />
           <div className="hero-arch relative overflow-hidden rounded-t-[999px] rounded-b-[2rem] border border-ivory-300/60 shadow-[0_32px_64px_-28px_rgb(15_32_25/0.55)]">
-            <Photo id={hero.image.id} alt={hero.image.alt} ratio="4 / 5" priority sizes="(min-width: 1024px) 42vw, 90vw" className="hero-photo" />
+            <Photo
+              id={hero.image.id}
+              src={hero.image.src}
+              srcSet={hero.image.srcSet}
+              alt={hero.image.alt}
+              ratio="4 / 5"
+              priority
+              sizes="(min-width: 1024px) 42vw, 90vw"
+              className="hero-photo"
+            />
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-forest-950/45 via-transparent to-transparent" />
             {/* Calligraphic brand seal badge inside top-start */}
             <div className="absolute start-5 top-6 rounded-full border border-ivory-50/25 bg-forest-950/70 px-3.5 py-1.5 backdrop-blur-md">

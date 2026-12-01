@@ -34,11 +34,18 @@ export const nav = [
   { to: "/faq", label: "سوالات متداول" },
 ];
 
+const HERO_IMAGE_URL = "https://api.joorchin.site/assets/c1deb5de-e3e7-4dc8-9f4c-3ec3c7047a32";
+const HERO_IMAGE_360_URL = `${HERO_IMAGE_URL}?width=360&format=webp&quality=80`;
+
 export const hero = {
   eyebrow: "استودیو مردانه · لاهیجان",
   title: "بهترین ورژن خودت باش",
   lead: "کات دقیق، ریش مرتب و آرامش یک استاد حرفه‌ای؛ همه در یک نوبت. از یک اصلاح ساده تا آماده‌سازی کامل داماد، با زمان‌بندی دقیق و بدون انتظار.",
-  image: { id: 9992819, width: 4000, height: 6000, alt: "آرایشگر در حال فرم‌دهی ریش و موی یک مرد با قیچی" },
+  image: {
+    src: HERO_IMAGE_URL,
+    srcSet: `${HERO_IMAGE_360_URL} 360w, ${HERO_IMAGE_URL} 1200w`,
+    alt: "آرایشگر در حال فرم‌دهی ریش و موی یک مرد با قیچی",
+  },
   points: ["رزرو آنلاین در کمتر از یک دقیقه", "زمان‌های خالی لحظه‌ای", "ابزار ضدعفونی‌شده برای هر مشتری"],
 };
 
@@ -102,7 +109,10 @@ export const about = {
     { title: "نوبت دقیق، بدون انتظار", text: "هر نوبت زمان مشخص و آرایشگر مشخص دارد. وقت شما محترم است." },
     { title: "بهداشت بدون مصالحه", text: "ابزار ضدعفونی‌شده، حوله و شنل یک‌بارمصرف یا شسته‌شده برای هر مشتری." },
   ],
-  image: { id: 30547746, width: 4480, height: 6720, alt: "صندلی کلاسیک آرایشگاه در فضای استودیو" },
+  image: {
+    src: "https://api.joorchin.site/assets/ff4de950-7e1f-4ebb-ab8d-2d71cd38fef2",
+    alt: "صندلی کلاسیک آرایشگاه در فضای استودیو",
+  },
 };
 
 /** Extra team details keyed by the barber's name in the bookings plugin. */
@@ -181,6 +191,6 @@ export const faq = [
 
 export const site = {
   title: "خانه داماد | آرایشگاه و گرومینگ مردانه لاهیجان",
-  ogImage: pexelsUrl(9992819, 1200),
+  ogImage: HERO_IMAGE_URL,
   locale: "fa_IR",
 };
