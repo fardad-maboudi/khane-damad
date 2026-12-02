@@ -505,7 +505,7 @@ function BookingsTab() {
           const title = row.serviceName || srv?.name || "خدمت آرایشگاه";
           const barberName = row.barberName || barber?.name || "";
           const badge = BOOKING_STATUS[row.status] ?? BOOKING_STATUS.pending;
-          const canCancel = ["pending", "confirmed"].includes(row.status) && !row.demo;
+          const canCancel = ["pending", "confirmed"].includes(row.status);
           return (
             <li
               key={id || row.startsAt}
@@ -551,20 +551,8 @@ function CreditsTab() {
   const creditsQuery = useQuery({
     queryKey: ["profile", "credits", getAuthHeaders()],
     queryFn: async () => {
-      let local = [];
-      try {
-        local = JSON.parse(localStorage.getItem("khane-credits") || "[]");
-      } catch {
-        local = [];
-      }
-      try {
-        const remote = await myCredits();
-        const list = Array.isArray(remote) ? remote : remote?.items ?? [];
-        if (list.length > 0) return list;
-      } catch {
-        // Keep local fallback if unauthenticated or offline.
-      }
-      return local;
+      const remote = await myCredits();
+      return Array.isArray(remote) ? remote : remote?.items ?? [];
     },
   });
 
@@ -709,7 +697,7 @@ export default function Profile() {
   const membershipQuery = useQuery({
     queryKey: ["salon", "membership", getAuthHeaders()],
     queryFn: getMyMembership,
-    enabled: signedIn,
+    enabled: Boolean(signedIn && meQuery.data && meQuery.data.role !== "customer"),
     retry: false,
   });
 

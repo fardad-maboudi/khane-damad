@@ -234,6 +234,7 @@ const EMPTY_CREDIT = {
 export function CreditsTab() {
   const creditsQ = useAdminCollection("booking_credit", { limit: 500 });
   const servicesQ = useAdminCollection("booking_service", { limit: 200 });
+  const clientsQ = useAdminCollection("booking_client", { limit: 500 });
 
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_CREDIT);
@@ -250,6 +251,7 @@ export function CreditsTab() {
     setEditing(idOf(row));
     setFormError(null);
     setForm({
+      clientId: row.clientId || "",
       clientPhone: row.clientPhone || "",
       packageName: row.packageName || "",
       serviceIds: (row.serviceIds || []).map(String),
@@ -272,8 +274,12 @@ export function CreditsTab() {
   async function submit(e) {
     e.preventDefault();
     setFormError(null);
+    const phone = form.clientPhone.trim();
+    const matchedClient = clientsQ.items.find((c) => String(c.phoneNumber || "").trim() === phone);
+    const clientId = form.clientId || (matchedClient ? idOf(matchedClient) : "") || phone;
     const body = {
-      clientPhone: form.clientPhone.trim(),
+      clientId,
+      clientPhone: phone,
       packageName: form.packageName.trim(),
       serviceIds: form.serviceIds,
       totalSessions: Math.max(1, Number(form.totalSessions) || 1),

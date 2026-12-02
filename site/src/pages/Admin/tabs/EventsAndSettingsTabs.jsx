@@ -218,7 +218,11 @@ export function EventsTab() {
                                 ) : null}
                                 <RowActions
                                   deleting={regsQ.removeMutation.isPending}
-                                  onDelete={() => regsQ.removeMutation.mutate(rid)}
+                                  onDelete={() => {
+                                    if (window.confirm(`ثبت‌نام «${reg.customerName || "مشتری"}» حذف شود؟`)) {
+                                      regsQ.removeMutation.mutate(rid);
+                                    }
+                                  }}
                                 />
                               </div>
                             </div>
@@ -245,7 +249,7 @@ export function EventsTab() {
             </Field>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="محل برگزاری">
-                <input className={inputCls} value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} />
+                <input className={inputCls} required value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} />
               </Field>
               <Field label="وضعیت">
                 <select className={inputCls} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
@@ -258,7 +262,7 @@ export function EventsTab() {
                 <input type="datetime-local" dir="ltr" required className={inputCls} value={form.startsAt} onChange={(e) => setForm({ ...form, startsAt: e.target.value })} />
               </Field>
               <Field label="پایان">
-                <input type="datetime-local" dir="ltr" className={inputCls} value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} />
+                <input type="datetime-local" dir="ltr" required className={inputCls} value={form.endsAt} onChange={(e) => setForm({ ...form, endsAt: e.target.value })} />
               </Field>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -327,8 +331,9 @@ export function SettingsTab() {
     },
   });
 
-  if (settingsQ.isLoading || !form) return <Spinner label="در حال بارگذاری تنظیمات…" />;
+  if (settingsQ.isLoading) return <Spinner label="در حال بارگذاری تنظیمات…" />;
   if (settingsQ.isError) return <ErrorState title="خطا در دریافت تنظیمات" text="اتصال به سرور برقرار نشد." onRetry={() => settingsQ.refetch()} />;
+  if (!form) return <Spinner label="در حال بارگذاری تنظیمات…" />;
 
   function submit(e) {
     e.preventDefault();

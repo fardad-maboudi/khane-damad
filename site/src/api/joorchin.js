@@ -7,9 +7,7 @@
  *   client.bookings  — typed booking routes (slots, bookings, credits, events)
  *   client.auth      — customer / staff phone OTP and password sessions
  *
- * `VITE_JOORCHIN_APP_ID` is the only required setting. While it is unset the
- * client stays `null`, every caller keeps its demo fallback, and the site still
- * runs — so the public preview never depends on a live backend.
+ * `VITE_JOORCHIN_APP_ID` is required.
  */
 const env = import.meta.env ?? {};
 
@@ -18,20 +16,10 @@ export const APP_ID = String(env.VITE_JOORCHIN_APP_ID ?? "").trim();
 export const SERVER_URL = String(env.VITE_JOORCHIN_SERVER_URL ?? "").trim() || undefined;
 /** Shown in the staff sign-in card, so a wrong host is visible instead of silent. */
 export const API_HOST = SERVER_URL ?? "https://api.joorchin.ai";
-/**
- * `VITE_API_MODE=demo` keeps the bundled demo data even when an app id is set
- * (handy for design work); anything else means live. It can only ever take the
- * backend away, never invent one.
- */
-export const API_MODE = String(env.VITE_API_MODE ?? "live").trim().toLowerCase();
-export const hasBackend = Boolean(APP_ID) && API_MODE !== "demo";
+export const hasBackend = Boolean(APP_ID);
 
 if (env.DEV && !hasBackend) {
-  console.info(
-    API_MODE === "demo"
-      ? "[joorchin] VITE_API_MODE=demo — serving bundled demo data."
-      : "[joorchin] no VITE_JOORCHIN_APP_ID in .env.local — serving bundled demo data.",
-  );
+  console.warn("[joorchin] VITE_JOORCHIN_APP_ID is not configured in .env.local.");
 }
 
 /** Guest booking session: the server-issued id that owns anonymous bookings. */
@@ -105,6 +93,7 @@ export function isUnreachable(error) {
 
 
 let bookingsPluginMissing = false;
+let bookingsPluginAvailable = false;
 
 /**
  * Run a `bookings` plugin call, falling back to `client.entities` when the
@@ -115,13 +104,17 @@ export async function withBookingsFallback(pluginFn, entitiesFn) {
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
   if (bookingsPluginMissing) return entitiesFn(client);
   try {
-    return await pluginFn(client);
+    const result = await pluginFn(client);
+    bookingsPluginAvailable = true;
+    return result;
   } catch (error) {
     const status = statusOf(error);
     const msg = String(error?.message ?? "");
+    const code = error?.code ?? error?.response?.data?.error?.code;
+    const isRecordNotFound = code === "NOT_FOUND";
     const pluginUnavailable =
       (status === 403 && /not installed|نصب نشده/i.test(msg)) ||
-      status === 404;
+      (status === 404 && !bookingsPluginAvailable && !isRecordNotFound);
     if (pluginUnavailable) {
       bookingsPluginMissing = true;
       return entitiesFn(client);

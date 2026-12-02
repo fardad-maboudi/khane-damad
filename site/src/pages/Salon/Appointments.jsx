@@ -210,7 +210,7 @@ function Row({ booking, services, barbers, clients, rewardFirst, busy, onAction 
         ) : null}
         {booking.notes ? <p className="text-sm text-neutral-600">توضیحات: {booking.notes}</p> : null}
       </div>
-      {open || booking.status === "completed" ? (
+      {open ? (
         <div className="flex flex-wrap gap-2 md:justify-end">
           {booking.status === "pending" ? (
             <Btn size="sm" disabled={busy} onClick={() => onAction("confirm", booking)}>

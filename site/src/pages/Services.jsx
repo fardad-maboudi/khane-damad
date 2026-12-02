@@ -50,7 +50,6 @@ export default function Services() {
           </section>
         ))}
 
-        {/* Show multi-session packages in both live AND demo modes so visitors can explore & purchase */}
         {data?.services?.length ? <PackageSection services={data.services} /> : null}
 
         {data?.services.length ? (

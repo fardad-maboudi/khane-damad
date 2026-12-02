@@ -7,6 +7,7 @@ import {
   CalendarOff,
   CreditCard,
   Images,
+  MessageSquareQuote,
   Scissors,
   Settings,
   ShieldCheck,
@@ -25,12 +26,14 @@ import { SchedulesTab, SlotsTab, TimeoffTab } from "./tabs/ScheduleTabs.jsx";
 import { ClientsTab, CreditsTab } from "./tabs/CrmTabs.jsx";
 import { EventsTab, SettingsTab } from "./tabs/EventsAndSettingsTabs.jsx";
 import { PortfolioTab } from "./tabs/PortfolioTab.jsx";
+import { ReviewsTab } from "./tabs/ReviewsTab.jsx";
 
 const TABS = [
   { id: "bookings", label: "نوبت‌ها", icon: CalendarCheck2, component: BookingsTab },
   { id: "services", label: "خدمات و پکیج‌ها", icon: Scissors, component: ServicesTab },
   { id: "resources", label: "آرایشگرها", icon: UserCheck, component: ResourcesTab },
   { id: "portfolio", label: "نمونه‌کارها", icon: Images, component: PortfolioTab },
+  { id: "reviews", label: "نظرات مشتریان", icon: MessageSquareQuote, component: ReviewsTab },
   { id: "schedules", label: "برنامه کاری", icon: CalendarClock, component: SchedulesTab },
   { id: "timeoff", label: "مرخصی و تعطیلات", icon: CalendarOff, component: TimeoffTab },
   { id: "slots", label: "اسلات‌های زمانی", icon: CalendarDays, component: SlotsTab },
@@ -76,11 +79,7 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2.5 text-sm font-bold text-forest-900">
                 <ShieldCheck className="size-4 text-brass-600" aria-hidden />
                 <span>{member?.name || "مدیر استودیو"}</span>
-                {member?.demo ? (
-                  <span className="rounded-full bg-brass-200 px-2.5 py-0.5 text-[0.7rem] font-bold text-brass-800">حالت پیش‌نمایش</span>
-                ) : (
-                  <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-[0.7rem] font-bold text-forest-800">متصل به Joorchin</span>
-                )}
+                <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-[0.7rem] font-bold text-forest-800">متصل به Joorchin</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Btn to="/salon/appointments" variant="outline" size="sm">نمای سریع نوبت‌ها</Btn>

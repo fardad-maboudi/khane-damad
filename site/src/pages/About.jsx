@@ -2,7 +2,7 @@ import Seo from "@/components/salon/Seo.jsx";
 import { Container, Photo, Reveal, SectionHeading, Spinner } from "@/components/salon/ui.jsx";
 import { BarberCard, FinalCta } from "@/components/salon/sections.jsx";
 import { AboutHero } from "@/components/salon/heroes.jsx";
-import { about, pexelsUrl } from "@/content/salon.js";
+import { about } from "@/content/salon.js";
 import { useCatalog } from "@/lib/salon-api.js";
 import { toFa } from "@/lib/fa.js";
 
@@ -13,7 +13,7 @@ export default function About() {
       <Seo
         title="درباره ما و تیم"
         description="با استودیو خانه داماد و آرایشگرهای متخصص آن در لاهیجان آشنا شوید؛ هر آرایشگر با عکس، معرفی، تخصص و امکان رزرو مستقیم."
-        image={pexelsUrl(about.image.id, 1200)}
+        image={about.image.src}
       />
       <AboutHero />
 

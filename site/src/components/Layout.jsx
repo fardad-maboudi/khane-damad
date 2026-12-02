@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Menu, X, Phone, MapPin, Clock, CalendarPlus, ArrowLeft, User, UserCheck, LogOut } from "lucide-react";
+import { Menu, X, Phone, MapPin, Clock, CalendarPlus, ArrowLeft, User, UserCheck, LogOut, Home } from "lucide-react";
 import { Btn, Container, Wordmark, InstagramIcon, TelegramIcon, WhatsappIcon, useDialogFocusTrap } from "@/components/salon/ui.jsx";
 import { AUTH_CHANGE_EVENT, isSignedIn, signOut } from "@/api/auth.js";
 import { brand, contact, nav } from "@/content/salon.js";
@@ -37,6 +37,7 @@ function ProfileStatusIcon({ signedIn, className }) {
 }
 
 const HIDE_STICKY = /^\/(book|bookings|salon|admin)(\/|$)/;
+const ADMIN_CHROME = /^\/(admin|salon\/login)(\/|$)/;
 
 function MobileMenu({ open, onClose, signedIn }) {
   const panelRef = useRef(null);
@@ -348,6 +349,60 @@ function Footer() {
   );
 }
 
+function AdminHeader() {
+  const signedIn = useAuthStatus();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  async function handleSignOut() {
+    if (busy || !signedIn) return;
+    setBusy(true);
+    await signOut();
+    setBusy(false);
+    navigate("/salon/login", { replace: true });
+  }
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-ivory-300/70 bg-ivory-100/90 backdrop-blur-md">
+      <Container className="flex h-16 items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Link to="/admin" aria-label={`${brand.name}، پنل مدیریت`} className="shrink-0 rounded-xl py-1">
+            <Wordmark />
+          </Link>
+          <span className="hidden rounded-full border border-brass-400/50 bg-ivory-50 px-2.5 py-0.5 text-[0.7rem] font-bold text-brass-700 sm:inline-block">
+            پنل مدیریت
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Btn to="/" variant="outline" size="sm">
+            <Home className="size-4" aria-hidden />
+            <span>بازگشت به سایت</span>
+          </Btn>
+          {signedIn ? (
+            <Btn onClick={handleSignOut} disabled={busy} variant="ghost" size="sm" className="text-danger-700 hover:bg-danger-50">
+              <LogOut className="size-4" aria-hidden />
+              <span className="hidden sm:inline">{busy ? "در حال خروج…" : "خروج"}</span>
+            </Btn>
+          ) : null}
+        </div>
+      </Container>
+    </header>
+  );
+}
+
+function AdminFooter() {
+  return (
+    <footer className="border-t border-ivory-300/70 bg-ivory-50/70 text-xs text-neutral-600">
+      <Container className="flex flex-col items-center justify-between gap-2 py-5 sm:flex-row">
+        <p>© {brand.name}، {brand.city} — پنل مدیریت استودیو</p>
+        <Link to="/" className="font-semibold text-forest-800 underline decoration-brass-500/50 underline-offset-4 hover:text-brass-700">
+          مشاهده صفحه اصلی سایت
+        </Link>
+      </Container>
+    </footer>
+  );
+}
+
 /** Persistent booking action on mobile & tablet (<lg). */
 function StickyBook() {
   const { pathname } = useLocation();
@@ -368,17 +423,18 @@ function StickyBook() {
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
+  const isAdminChrome = ADMIN_CHROME.test(pathname);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname]);
   return (
     <div className="heritage-canvas flex min-h-screen flex-col bg-ivory-100 text-charcoal-900">
       <a href="#main" className="skip-link">پرش به محتوای اصلی</a>
-      <Header />
+      {isAdminChrome ? <AdminHeader /> : <Header />}
       <main id="main" key={pathname} tabIndex={-1} className="page-enter flex-1 focus:outline-none">
         {children}
       </main>
-      <Footer />
+      {isAdminChrome ? <AdminFooter /> : <Footer />}
       <StickyBook />
     </div>
   );

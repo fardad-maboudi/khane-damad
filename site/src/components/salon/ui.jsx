@@ -118,6 +118,7 @@ export function Reveal({ children, delay = 0, className, variant = "up", as: Tag
 export function Photo({
   id,
   src,
+  srcSet: customSrcSet,
   alt,
   ratio = "4 / 5",
   fill = false,
@@ -138,7 +139,7 @@ export function Photo({
   const widths = [480, 800, 1200];
   const url = id ? (w) => pexelsUrl(id, w) : null;
   const finalSrc = id ? url(800) : src;
-  const srcSet = id && attempt === 0 ? widths.map((w) => `${url(w)} ${w}w`).join(", ") : undefined;
+  const srcSet = attempt === 0 ? (id ? widths.map((w) => `${url(w)} ${w}w`).join(", ") : customSrcSet) : undefined;
   // `fill` makes the frame absolutely cover its (relative) parent, so the photo always
   // reaches every edge of the card/tile regardless of how the box was stretched.
   return (

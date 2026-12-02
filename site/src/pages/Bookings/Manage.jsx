@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyMembership } from '@/api/backoffice/team';
+import { canManageBookings, getMyMembership } from '@/api/backoffice/team';
 import {
   getCalendar,
   confirmBooking,
@@ -34,8 +34,7 @@ export default function ManageBookingsPage() {
   const [selected, setSelected] = useState(null);
   const [pendingAction, setPendingAction] = useState('');
   const membership = useBookingQuery('staff-membership', getMyMembership);
-  const member = membership.data?.membership || membership.data;
-  const canManage = member?.capabilities?.includes('booking:manage');
+  const canManage = canManageBookings(membership.data);
   const calendar = useBookingQuery(
     'staff-calendar',
     getCalendar,

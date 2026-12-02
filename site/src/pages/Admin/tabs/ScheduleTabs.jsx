@@ -5,7 +5,7 @@ import { Btn, EmptyState, ErrorState, Spinner } from "@/components/salon/ui.jsx"
 import { generateSlots, getCalendar } from "@/api/backoffice/bookings";
 import { getBackend } from "@/api/joorchin.js";
 import { staffRemove } from "@/lib/staff-data.js";
-import { addDays, dayRange, formatDateLong, formatPrice, formatTime, toFa, todayKey } from "@/lib/fa.js";
+import { addDays, dateKey, dayRange, formatDateLong, formatPrice, formatTime, toFa, todayKey } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
 import {
   AdminModal,
@@ -496,6 +496,9 @@ export function SlotsTab() {
 
   const [daysAhead, setDaysAhead] = useState(21);
   const [genResource, setGenResource] = useState("");
+  const [filterResource, setFilterResource] = useState("all");
+  const [filterDate, setFilterDate] = useState("");
+  const [visibleLimit, setVisibleLimit] = useState(120);
   const [notice, setNotice] = useState(null);
 
   const resourceById = useMemo(() => new Map(resourcesQ.items.map((r) => [idOf(r), r])), [resourcesQ.items]);
@@ -515,7 +518,17 @@ export function SlotsTab() {
     },
   });
 
-  const slots = slotsQ.data ?? [];
+  const allSlots = slotsQ.data ?? [];
+  const slots = useMemo(
+    () =>
+      allSlots.filter((s) => {
+        if (filterResource !== "all" && idOf(s.resource) !== filterResource) return false;
+        if (filterDate && s.startsAt && dateKey(s.startsAt) !== filterDate) return false;
+        return true;
+      }),
+    [allSlots, filterResource, filterDate],
+  );
+  const visibleSlots = slots.slice(0, visibleLimit);
 
   function toggleSlotSelect(id) {
     setSelectedIds((prev) => {
@@ -527,7 +540,7 @@ export function SlotsTab() {
   }
 
   function selectFirst100() {
-    setSelectedIds(new Set(slots.slice(0, 100).map(idOf).filter(Boolean)));
+    setSelectedIds(new Set(visibleSlots.slice(0, 100).map(idOf).filter(Boolean)));
   }
 
   if (slotsQ.isLoading) return <Spinner label="در حال بارگذاری اسلات‌ها…" />;
@@ -602,11 +615,53 @@ export function SlotsTab() {
       {notice ? <p className="mb-4 rounded-xl bg-forest-100 px-4 py-2.5 text-xs font-bold text-forest-900">{notice}</p> : null}
       <FormError error={generateMutation.error || deleteSelectedMutation.error} />
 
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <select
+          aria-label="فیلتر آرایشگر"
+          className="h-9 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold text-forest-900"
+          value={filterResource}
+          onChange={(e) => {
+            setFilterResource(e.target.value);
+            setVisibleLimit(120);
+          }}
+        >
+          <option value="all">همه آرایشگرها</option>
+          {resourcesQ.items.map((r) => (
+            <option key={idOf(r)} value={idOf(r)}>{r.name}</option>
+          ))}
+        </select>
+        <input
+          type="date"
+          dir="ltr"
+          aria-label="فیلتر تاریخ"
+          className="h-9 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs font-bold text-forest-900"
+          value={filterDate}
+          onChange={(e) => {
+            setFilterDate(e.target.value);
+            setVisibleLimit(120);
+          }}
+        />
+        {filterResource !== "all" || filterDate ? (
+          <button
+            type="button"
+            onClick={() => {
+              setFilterResource("all");
+              setFilterDate("");
+              setVisibleLimit(120);
+            }}
+            className="text-xs font-bold text-forest-800 underline"
+          >
+            پاک‌کردن فیلتر
+          </button>
+        ) : null}
+      </div>
+
       {!slots.length ? (
         <EmptyState title="اسلاتی وجود ندارد" text="از دکمه بالا برای تولید اسلات از روی برنامه‌های کاری استفاده کنید." />
       ) : (
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-          {slots.slice(0, 120).map((slot) => {
+        <>
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {visibleSlots.map((slot) => {
             const id = idOf(slot);
             const res = resourceById.get(idOf(slot.resource));
             const srv = serviceById.get(idOf(slot.service));
@@ -640,13 +695,25 @@ export function SlotsTab() {
                   </span>
                   <RowActions
                     deleting={deleteSlotMutation.isPending}
-                    onDelete={() => deleteSlotMutation.mutate(id)}
+                    onDelete={() => {
+                      if (window.confirm("این اسلات زمانی حذف شود؟")) {
+                        deleteSlotMutation.mutate(id);
+                      }
+                    }}
                   />
                 </div>
               </div>
             );
           })}
-        </div>
+          </div>
+          {slots.length > visibleLimit ? (
+            <div className="mt-5 flex justify-center">
+              <Btn variant="outline" size="sm" onClick={() => setVisibleLimit((n) => n + 120)}>
+                نمایش {toFa(Math.min(120, slots.length - visibleLimit))} اسلات دیگر (از {toFa(slots.length)})
+              </Btn>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );
