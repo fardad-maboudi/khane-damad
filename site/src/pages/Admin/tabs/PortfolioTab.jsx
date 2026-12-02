@@ -237,7 +237,11 @@ export function PortfolioTab() {
                   <div className="flex items-center justify-end border-t border-ivory-200 pt-3">
                     <RowActions
                       onEdit={() => openEdit(row)}
-                      onDelete={() => portfolioQ.removeMutation.mutate(id)}
+                      onDelete={() => {
+                        if (window.confirm(`نمونه‌کار «${row.title || "بدون عنوان"}» حذف شود؟`)) {
+                          portfolioQ.removeMutation.mutate(id);
+                        }
+                      }}
                       deleting={portfolioQ.removeMutation.isPending}
                     />
                   </div>

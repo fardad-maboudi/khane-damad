@@ -218,15 +218,15 @@ async function staffCall(pluginRun, entitiesRun, fallback) {
   }
 }
 
-export const getCalendar = ({ from, to, resourceId } = {}) =>
+export const getCalendar = ({ from, to, resourceId, limit, skip } = {}) =>
   staffCall(
-    (client) => client.bookings.getCalendar({ from, to, resourceId }),
+    (client) => client.bookings.getCalendar({ from, to, resourceId, ...(limit != null ? { limit } : {}), ...(skip != null ? { skip } : {}) }),
     async (client) => {
       const fromMs = from ? new Date(from).getTime() : -Infinity;
       const toMs = to ? new Date(to).getTime() : Infinity;
       const [allBookings, allSlots] = await Promise.all([
-        client.entities.booking.list("-created_at", 500),
-        client.entities.booking_slot.list(undefined, 500),
+        client.entities.booking.list("-created_at", 1000),
+        client.entities.booking_slot.list("startsAt", 2000),
       ]);
       const inWindow = (row) => {
         const t = new Date(row.startsAt).getTime();
@@ -234,9 +234,13 @@ export const getCalendar = ({ from, to, resourceId } = {}) =>
         if (resourceId && idOf(row.resource) !== String(resourceId)) return false;
         return true;
       };
+      const filteredBookings = (Array.isArray(allBookings) ? allBookings : []).filter(inWindow);
+      const filteredSlots = (Array.isArray(allSlots) ? allSlots : []).filter(inWindow);
+      const start = Math.max(0, Number(skip) || 0);
+      const end = limit != null ? start + Math.max(1, Number(limit)) : undefined;
       return {
-        bookings: (Array.isArray(allBookings) ? allBookings : []).filter(inWindow),
-        slots: (Array.isArray(allSlots) ? allSlots : []).filter(inWindow),
+        bookings: filteredBookings.slice(start, end),
+        slots: filteredSlots.slice(start, end),
       };
     },
     () => demoCalendar({ from, to, resourceId }),

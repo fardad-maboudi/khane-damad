@@ -709,7 +709,7 @@ export default function Profile() {
   const membershipQuery = useQuery({
     queryKey: ["salon", "membership", getAuthHeaders()],
     queryFn: getMyMembership,
-    enabled: signedIn,
+    enabled: Boolean(signedIn && meQuery.data && meQuery.data.role !== "customer"),
     retry: false,
   });
 

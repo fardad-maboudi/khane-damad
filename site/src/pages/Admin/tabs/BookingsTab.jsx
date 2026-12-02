@@ -274,7 +274,7 @@ export default function BookingsTab() {
                           {formatDateLong(row.startsAt)} ساعت {formatTime(row.startsAt)}
                         </span>
                       ) : null}
-                      {row.price ? <span className="num"> · {formatPrice(row.price)}</span> : null}
+                      {row.price ? <span className="num"> · {formatPrice(row.price, srv?.currency || "IRT")}</span> : null}
                     </p>
                     {row.notes ? <p className="text-xs text-neutral-600">یادداشت مشتری: {row.notes}</p> : null}
                     {row.staffNotes ? <p className="text-xs text-forest-800">یادداشت پرسنل: {row.staffNotes}</p> : null}
