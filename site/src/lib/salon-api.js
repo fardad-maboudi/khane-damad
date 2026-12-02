@@ -191,9 +191,12 @@ export async function createAppointment({ option, startsAt, endsAt, service, bar
     });
     return { id, status, paidWithCredit: Boolean(customer.creditId) };
   } catch (error) {
-    if (Number(error?.status) === 409) {
+    const status = statusOf(error);
+    if (status === 409) {
       error.kind = /ظرفیت|هم‌پوشانی|گذشته/.test(String(error.message)) ? "taken" : "rejected";
-    } else if (Number(error?.status) === 429) {
+    } else if (status === 404) {
+      error.kind = "stale";
+    } else if (status === 429) {
       error.kind = "busy";
     } else if (isUnreachable(error)) {
       error.kind = "offline";

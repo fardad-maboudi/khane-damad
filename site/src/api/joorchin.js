@@ -93,6 +93,7 @@ export function isUnreachable(error) {
 
 
 let bookingsPluginMissing = false;
+let bookingsPluginAvailable = false;
 
 /**
  * Run a `bookings` plugin call, falling back to `client.entities` when the
@@ -103,13 +104,17 @@ export async function withBookingsFallback(pluginFn, entitiesFn) {
   if (!client) throw Object.assign(new Error("Backend is not configured"), { status: 0 });
   if (bookingsPluginMissing) return entitiesFn(client);
   try {
-    return await pluginFn(client);
+    const result = await pluginFn(client);
+    bookingsPluginAvailable = true;
+    return result;
   } catch (error) {
     const status = statusOf(error);
     const msg = String(error?.message ?? "");
+    const code = error?.code ?? error?.response?.data?.error?.code;
+    const isRecordNotFound = code === "NOT_FOUND";
     const pluginUnavailable =
       (status === 403 && /not installed|نصب نشده/i.test(msg)) ||
-      status === 404;
+      (status === 404 && !bookingsPluginAvailable && !isRecordNotFound);
     if (pluginUnavailable) {
       bookingsPluginMissing = true;
       return entitiesFn(client);

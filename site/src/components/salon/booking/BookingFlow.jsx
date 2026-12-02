@@ -312,10 +312,14 @@ export default function BookingFlow() {
         customer: { ...details, phone: normalizeMobile(details.phone) },
       });
     } catch (error) {
-      if (error?.kind === "taken") {
+      if (error?.kind === "taken" || error?.kind === "stale") {
         await client.invalidateQueries({ queryKey: ["salon"] });
         setChosen(null);
-        setNotice("این زمان همین الان توسط شخص دیگری رزرو شد. لطفاً زمان دیگری انتخاب کنید.");
+        setNotice(
+          error.kind === "stale"
+            ? "این زمان دیگر در دسترس نیست. لطفاً زمان دیگری انتخاب کنید."
+            : "این زمان همین الان توسط شخص دیگری رزرو شد. لطفاً زمان دیگری انتخاب کنید.",
+        );
         setStep(2);
       } else if (error?.kind === "busy") {
         setSubmitError("درخواست‌های زیادی از این دستگاه ثبت شده است. چند دقیقه بعد دوباره تلاش کنید یا با استودیو تماس بگیرید.");
