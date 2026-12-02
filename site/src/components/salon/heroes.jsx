@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpLeft, Clock, MapPin, Phone, Scissors, Plus, Navigation } from "lucide-react";
 import { Btn, Container, Photo, Stars } from "@/components/salon/ui.jsx";
-import { about, contact, hours, reviews } from "@/content/salon.js";
+import { about, contact, hours } from "@/content/salon.js";
 import { formatPrice, toFa } from "@/lib/fa.js";
 import { cn } from "@/lib/utils";
 
@@ -286,7 +286,7 @@ export function AboutHero() {
 
 /* --------------------------------- reviews -------------------------------- */
 
-export function ReviewsHero({ rating = 5, items = reviews.items }) {
+export function ReviewsHero({ rating = 5, items = [] }) {
   const quotes = [items[0], items[2] ?? items[1]].filter(Boolean);
   return (
     <section aria-labelledby="reviews-hero-title" className="relative overflow-hidden border-b border-ivory-300/80">

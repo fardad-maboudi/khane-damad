@@ -70,11 +70,12 @@ const EMPTY_FORM = {
 
 export default function BookingsTab() {
   const queryClient = useQueryClient();
-  const bookingsQ = useAdminCollection("booking", { limit: 500 });
+  const bookingsQ = useAdminCollection("booking", { sort: "-startsAt", limit: 500 });
   const servicesQ = useAdminCollection("booking_service", { limit: 200 });
   const resourcesQ = useAdminCollection("booking_resource", { limit: 200 });
 
   const [statusFilter, setStatusFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -105,16 +106,23 @@ export default function BookingsTab() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return bookingsQ.items.filter((row) => {
-      if (statusFilter !== "all" && row.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        String(row.customerName || "").toLowerCase().includes(q) ||
-        String(row.customerPhone || "").toLowerCase().includes(q) ||
-        String(row.notes || "").toLowerCase().includes(q)
-      );
-    });
-  }, [bookingsQ.items, statusFilter, search]);
+    return bookingsQ.items
+      .filter((row) => {
+        if (statusFilter !== "all" && row.status !== statusFilter) return false;
+        if (dateFilter && row.startsAt) {
+          const d = new Date(row.startsAt);
+          const localKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          if (localKey !== dateFilter) return false;
+        }
+        if (!q) return true;
+        return (
+          String(row.customerName || "").toLowerCase().includes(q) ||
+          String(row.customerPhone || "").toLowerCase().includes(q) ||
+          String(row.notes || "").toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => new Date(b.startsAt || 0).getTime() - new Date(a.startsAt || 0).getTime());
+  }, [bookingsQ.items, statusFilter, dateFilter, search]);
 
   function openCreate() {
     const defaultService = servicesQ.items[0];
@@ -139,6 +147,7 @@ export default function BookingsTab() {
     setEditing(idOf(row));
     setFormError(null);
     setForm({
+      slotId: row.slotId || "",
       customerName: row.customerName || "",
       customerPhone: row.customerPhone || "",
       customerEmail: row.customerEmail || "",
@@ -161,6 +170,7 @@ export default function BookingsTab() {
     e.preventDefault();
     setFormError(null);
     const body = {
+      slotId: form.slotId || (editing === "new" ? `staff-manual-${Date.now().toString(36)}` : undefined),
       customerName: form.customerName.trim(),
       customerPhone: form.customerPhone.trim(),
       customerEmail: form.customerEmail.trim() || undefined,
@@ -221,15 +231,34 @@ export default function BookingsTab() {
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" aria-hidden />
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="جستجو نام یا موبایل…"
-            className="h-10 w-full rounded-full border border-ivory-300 bg-ivory-50 pe-4 ps-9 text-xs text-forest-900 outline-none focus:border-brass-500"
+            type="date"
+            dir="ltr"
+            aria-label="فیلتر تاریخ"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="h-10 rounded-full border border-ivory-300 bg-ivory-50 px-3 text-xs text-forest-900 outline-none focus:border-brass-500"
           />
+          {dateFilter ? (
+            <button
+              type="button"
+              onClick={() => setDateFilter("")}
+              className="text-xs font-bold text-forest-800 underline"
+            >
+              همه روزها
+            </button>
+          ) : null}
+          <div className="relative flex-1 sm:w-64">
+            <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-neutral-400" aria-hidden />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="جستجو نام یا موبایل…"
+              className="h-10 w-full rounded-full border border-ivory-300 bg-ivory-50 pe-4 ps-9 text-xs text-forest-900 outline-none focus:border-brass-500"
+            />
+          </div>
         </div>
       </div>
 

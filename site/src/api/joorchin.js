@@ -7,9 +7,7 @@
  *   client.bookings  — typed booking routes (slots, bookings, credits, events)
  *   client.auth      — customer / staff phone OTP and password sessions
  *
- * `VITE_JOORCHIN_APP_ID` is the only required setting. While it is unset the
- * client stays `null`, every caller keeps its demo fallback, and the site still
- * runs — so the public preview never depends on a live backend.
+ * `VITE_JOORCHIN_APP_ID` is required.
  */
 const env = import.meta.env ?? {};
 
@@ -18,20 +16,10 @@ export const APP_ID = String(env.VITE_JOORCHIN_APP_ID ?? "").trim();
 export const SERVER_URL = String(env.VITE_JOORCHIN_SERVER_URL ?? "").trim() || undefined;
 /** Shown in the staff sign-in card, so a wrong host is visible instead of silent. */
 export const API_HOST = SERVER_URL ?? "https://api.joorchin.ai";
-/**
- * `VITE_API_MODE=demo` keeps the bundled demo data even when an app id is set
- * (handy for design work); anything else means live. It can only ever take the
- * backend away, never invent one.
- */
-export const API_MODE = String(env.VITE_API_MODE ?? "live").trim().toLowerCase();
-export const hasBackend = Boolean(APP_ID) && API_MODE !== "demo";
+export const hasBackend = Boolean(APP_ID);
 
 if (env.DEV && !hasBackend) {
-  console.info(
-    API_MODE === "demo"
-      ? "[joorchin] VITE_API_MODE=demo — serving bundled demo data."
-      : "[joorchin] no VITE_JOORCHIN_APP_ID in .env.local — serving bundled demo data.",
-  );
+  console.warn("[joorchin] VITE_JOORCHIN_APP_ID is not configured in .env.local.");
 }
 
 /** Guest booking session: the server-issued id that owns anonymous bookings. */

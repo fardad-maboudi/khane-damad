@@ -1,20 +1,9 @@
 /**
- * Salon data layer. Visitor calls go through `@/api/plugins/bookings` only.
- *
- * Integration points (everything else in the site is presentational):
- *   loadCatalog()      -> services + barbers   (listServices / listResources)
- *   loadRangeSlots()   -> bookable slots for a service, to colour the date strip
- *   loadDayTimes()     -> free start times for one day (overlap-guarded)
- *   createAppointment()-> bookSlot
- *
- * The demo fallback is used ONLY when the booking backend is unreachable
- * (network error or 502/503/504). Any other failure is surfaced to the visitor.
+ * Salon data layer. Visitor calls go through `@/api/plugins/bookings` and Joorchin SDK.
  */
 import { useQuery } from "@tanstack/react-query";
-import { APP_ID, getBackend, hasBackend, statusOf } from "@/api/joorchin.js";
+import { APP_ID, getBackend, hasBackend, statusOf, withBookingsFallback } from "@/api/joorchin.js";
 import { listServices, listResources, listAvailability, bookSlot, myCredits, purchaseServicePackage } from "@/api/plugins/bookings";
-import { reviews as fallbackReviews } from "@/content/salon.js";
-import seed from "@/seed/khane-damad.seed.json";
 import { TEHRAN_TZ, dateKey, dayRange, addDays, todayKey, tehranHour } from "@/lib/fa.js";
 
 const idOf = (row) =>
@@ -24,6 +13,12 @@ export function isUnreachable(error) {
   const status = Number(error?.status ?? 0);
   return status === 0 || status === 502 || status === 503 || status === 504;
 }
+
+const DEFAULT_SETTINGS = {
+  horizonDays: 21,
+  cancellationPolicyText:
+    "لغو یا جابه‌جایی نوبت تا ۱۲ ساعت قبل از موعد رایگان است. برای پکیج‌های داماد لطفاً حداقل ۴۸ ساعت قبل اطلاع دهید.",
+};
 
 /* ------------------------------------------------------------------ */
 /* Normalisation                                                       */
@@ -67,115 +62,26 @@ export function normalizeBarber(row) {
 export const isFree = (slot) => slot.available !== false && Number(slot.remaining ?? slot.capacity ?? 1) > 0;
 
 /* ------------------------------------------------------------------ */
-/* Demo backend (only when the real one is unreachable)                */
-/* ------------------------------------------------------------------ */
-
-export const DEMO_KEY = "khane-demo-bookings";
-const demoKeyFor = { s: (k) => `demo-s-${k}`, b: (k) => `demo-b-${k}` };
-
-export function demoCatalog() {
-  const barbers = seed.resources.map((r) => normalizeBarber({ ...r, id: demoKeyFor.b(r.key) }));
-  const services = seed.services.map((s) =>
-    normalizeService({
-      ...s,
-      id: demoKeyFor.s(s.key),
-      currency: "IRT",
-      resourceIds: s.resources.map(demoKeyFor.b),
-    }),
-  );
-  return { services, barbers, demo: true };
-}
-
-export function readDemoBookings() {
-  try {
-    return JSON.parse(localStorage.getItem(DEMO_KEY) || "[]");
-  } catch {
-    return [];
-  }
-}
-
-export function writeDemoBookings(list) {
-  try {
-    localStorage.setItem(DEMO_KEY, JSON.stringify(list));
-  } catch {
-    // Ignore storage quota errors in demo mode
-  }
-}
-
-function demoSlotsForDay(key, services) {
-  const weekdayOf = (k) => new Date(`${k}T12:00:00+03:30`).getUTCDay();
-  if (!seed.schedule.weekdays.includes(weekdayOf(key))) return [];
-  const [startH, startM] = seed.schedule.startTime.split(":").map(Number);
-  const [endH, endM] = seed.schedule.endTime.split(":").map(Number);
-  const dayStart = new Date(`${key}T00:00:00+03:30`).getTime();
-  const taken = readDemoBookings().filter((b) => b.status !== "cancelled");
-  const minStart = Date.now() + seed.settings.leadTimeMinutes * 60_000;
-  const out = [];
-  for (const service of services) {
-    for (const barberId of service.resourceIds) {
-      const open = dayStart + (startH * 60 + startM) * 60_000;
-      const close = dayStart + (endH * 60 + endM) * 60_000;
-      for (let t = open; t + service.durationMinutes * 60_000 <= close; t += seed.schedule.slotIntervalMinutes * 60_000) {
-        if (t < minStart) continue;
-        out.push({
-          id: `demo|${barberId}|${service.id}|${t}`,
-          startsAt: new Date(t).toISOString(),
-          endsAt: new Date(t + service.durationMinutes * 60_000).toISOString(),
-          service: service.id,
-          resource: barberId,
-          available: !taken.some((b) => b.resource === barberId && t < b.end && t + service.durationMinutes * 60_000 > b.start),
-          remaining: 1,
-        });
-      }
-    }
-  }
-  return out;
-}
-
-/* ------------------------------------------------------------------ */
 /* Live backend                                                        */
 /* ------------------------------------------------------------------ */
 
 export async function loadCatalog() {
-  try {
-    const [serviceRows, barberRows] = await Promise.all([listServices(), listResources()]);
-    const services = [...serviceRows].map(normalizeService).sort((a, b) => a.sortOrder - b.sortOrder);
-    const barbers = [...barberRows].map(normalizeBarber).sort((a, b) => a.sortOrder - b.sortOrder);
-    // A live shop always has at least one service and one chair: an empty response
-    // means the app has not been seeded yet, so keep the showcase browsable until
-    // /salon/setup fills it. Everything else (prices, names) is taken as served.
-    if (!services.length && !barbers.length) return { ...demoCatalog(), unseeded: true };
-    return { services, barbers, demo: false };
-  } catch (error) {
-    // Unreachable covers network/502-504. 401/403/404 mean the app keeps its
-    // catalogue away from visitors (or the route is not enabled yet), which for a
-    // public marketing page is the same practical situation: show the demo salon
-    // instead of an error page.
-    if (isUnreachable(error) || [401, 403, 404].includes(Number(error?.status ?? 0))) return demoCatalog();
-    throw error;
-  }
+  const [serviceRows, barberRows] = await Promise.all([listServices(), listResources()]);
+  const services = [...serviceRows].map(normalizeService).sort((a, b) => a.sortOrder - b.sortOrder);
+  const barbers = [...barberRows].map(normalizeBarber).sort((a, b) => a.sortOrder - b.sortOrder);
+  return { services, barbers };
 }
 
-async function fetchSlots({ from, to, serviceId, resourceId }, catalog) {
-  if (catalog.demo) {
-    const days = [];
-    for (let k = dateKey(from); k < dateKey(to); k = addDays(k, 1)) days.push(k);
-    return days.flatMap((k) => demoSlotsForDay(k, catalog.services)).filter(
-      (s) => (!serviceId || s.service === serviceId) && (!resourceId || s.resource === resourceId),
-    );
-  }
+async function fetchSlots({ from, to, serviceId, resourceId }) {
   const rows = await listAvailability({ from, to, serviceId, resourceId });
   return Array.isArray(rows) ? rows : [];
 }
 
 /** Days that still have at least one free slot for this service/barber. */
-export async function loadRangeSlots({ serviceId, resourceId, days }, catalog) {
+export async function loadRangeSlots({ serviceId, resourceId, days }) {
   const first = todayKey();
   const last = addDays(first, days);
-  const slots = await fetchSlots(
-    { from: dayRange(first).from, to: dayRange(last).from, resourceId },
-    catalog,
-  );
+  const slots = await fetchSlots({ from: dayRange(first).from, to: dayRange(last).from, serviceId, resourceId });
   const perDay = {};
   for (const slot of slots) {
     if (!isFree(slot)) continue;
@@ -199,9 +105,9 @@ const overlaps = (a, b) =>
  * that barber's other slots for the day and drop anything that clashes with a
  * booked one.
  */
-export async function loadDayTimes({ serviceId, barberIds, dayKey }, catalog) {
+export async function loadDayTimes({ serviceId, barberIds, dayKey }) {
   const { from, to } = dayRange(dayKey);
-  const all = await fetchSlots({ from, to }, catalog);
+  const all = await fetchSlots({ from, to });
   const wanted = new Set(barberIds.map(String));
   const mine = all.filter((s) => {
     const slotService = idOf(s.service);
@@ -261,49 +167,7 @@ function saveRecentBooking(entry) {
  * Book one slot. The server is the authority: a slot that was just taken comes
  * back as a 409 and is reported as `kind: "taken"` so the flow can refresh.
  */
-export async function createAppointment({ option, startsAt, endsAt, service, barber, customer }, catalog) {
-  if (catalog.demo) {
-    const stored = readDemoBookings();
-    const start = new Date(startsAt).getTime();
-    const end = new Date(endsAt).getTime();
-    if (stored.some((b) => b.status !== "cancelled" && b.resource === barber.id && start < b.end && end > b.start)) {
-      const error = new Error("taken");
-      error.kind = "taken";
-      throw error;
-    }
-    if (customer.creditId) noteCreditUsed(customer.creditId);
-    const record = {
-      id: `demo-${Date.now().toString(36)}`,
-      service: service?.id || option.slotId.split("|")[2] || "",
-      serviceTitle: service?.name || "",
-      resource: barber.id,
-      barberName: barber?.name || "",
-      start,
-      end,
-      startsAt,
-      endsAt,
-      price: service?.price || 0,
-      customerName: customer.name,
-      customerPhone: customer.phone,
-      notes: customer.note || "",
-      status: "pending",
-      paidWithCredit: Boolean(customer.creditId),
-    };
-    writeDemoBookings([...stored, record]);
-    saveRecentBooking({
-      id: record.id,
-      serviceName: service?.name || "خدمت",
-      barberName: barber?.name || "",
-      startsAt,
-      endsAt,
-      price: service?.price || 0,
-      currency: service?.currency || "IRT",
-      status: "pending",
-      paidWithCredit: Boolean(customer.creditId),
-      demo: true,
-    });
-    return { id: record.id, status: "pending", demo: true, paidWithCredit: Boolean(customer.creditId) };
-  }
+export async function createAppointment({ option, startsAt, endsAt, service, barber, customer }) {
   try {
     const result = await bookSlot({
       slotId: option.slotId,
@@ -312,7 +176,6 @@ export async function createAppointment({ option, startsAt, endsAt, service, bar
       notes: customer.note || undefined,
       creditId: customer.creditId || undefined,
     });
-    if (customer.creditId) noteCreditUsed(customer.creditId);
     const id = idOf(result);
     const status = result.status || "pending";
     saveRecentBooking({
@@ -325,9 +188,8 @@ export async function createAppointment({ option, startsAt, endsAt, service, bar
       currency: service?.currency || "IRT",
       status,
       paidWithCredit: Boolean(customer.creditId),
-      demo: false,
     });
-    return { id, status, demo: false, paidWithCredit: Boolean(customer.creditId) };
+    return { id, status, paidWithCredit: Boolean(customer.creditId) };
   } catch (error) {
     if (Number(error?.status) === 409) {
       error.kind = /ظرفیت|هم‌پوشانی|گذشته/.test(String(error.message)) ? "taken" : "rejected";
@@ -340,72 +202,44 @@ export async function createAppointment({ option, startsAt, endsAt, service, bar
   }
 }
 
-/**
- * Packages and credits: works with both live backend and standalone demo fallback.
- */
-const CREDITS_KEY = "khane-credits";
-const readCredits = () => {
+/* ------------------------------------------------------------------ */
+/* Packages and credits                                                */
+/* ------------------------------------------------------------------ */
+
+export async function buyPackage({ service, customer }) {
+  const credit = await purchaseServicePackage(service.id, {
+    customerName: customer.name,
+    customerPhone: customer.phone,
+  });
+  return {
+    id: idOf(credit),
+    sessions: Number(credit.totalSessions) || service.package?.sessions || 0,
+  };
+}
+
+export async function loadMyCredits(serviceId, phone) {
   try {
-    return JSON.parse(localStorage.getItem(CREDITS_KEY) || "[]");
+    const rows = await myCredits(phone ? { phone } : {});
+    const list = Array.isArray(rows) ? rows : rows?.items ?? [];
+    return list
+      .filter((c) => {
+        if (Number(c.remainingSessions) <= 0) return false;
+        const sids = Array.isArray(c.serviceIds)
+          ? c.serviceIds.map(idOf).filter(Boolean)
+          : c.serviceId
+            ? [idOf(c.serviceId)]
+            : [];
+        return !sids.length || sids.includes(String(serviceId));
+      })
+      .map((c) => ({
+        id: idOf(c),
+        remaining: Number(c.remainingSessions),
+        total: Number(c.totalSessions),
+        phone: c.clientPhone || c.phone || "",
+      }));
   } catch {
     return [];
   }
-};
-const writeCredits = (list) => {
-  try {
-    localStorage.setItem(CREDITS_KEY, JSON.stringify(list));
-  } catch {
-    // Storage blocked
-  }
-};
-
-export async function buyPackage({ service, customer }) {
-  try {
-    const credit = await purchaseServicePackage(service.id, { customerName: customer.name, customerPhone: customer.phone });
-    const entry = {
-      id: idOf(credit),
-      serviceId: service.id,
-      phone: customer.phone,
-      total: Number(credit.totalSessions) || service.package?.sessions || 0,
-      remaining: Number(credit.remainingSessions) || service.package?.sessions || 0,
-    };
-    writeCredits([...readCredits(), entry]);
-    return { id: entry.id, sessions: entry.total, demo: false };
-  } catch (error) {
-    if (isUnreachable(error)) {
-      const sessions = Number(service.package?.sessions) || 4;
-      const entry = {
-        id: `demo-pkg-${Date.now().toString(36)}`,
-        serviceId: service.id,
-        phone: customer.phone,
-        total: sessions,
-        remaining: sessions,
-        demo: true,
-      };
-      writeCredits([...readCredits(), entry]);
-      return { id: entry.id, sessions: entry.total, demo: true };
-    }
-    throw error;
-  }
-}
-
-export async function loadMyCredits(serviceId) {
-  const local = readCredits().filter((c) => c.serviceId === serviceId && c.remaining > 0);
-  try {
-    const rows = await myCredits();
-    const list = Array.isArray(rows) ? rows : rows?.items ?? [];
-    const known = new Set(local.map((c) => c.id));
-    const remote = list
-      .filter((c) => Number(c.remainingSessions) > 0 && (!c.serviceId || String(c.serviceId) === String(serviceId)) && !known.has(idOf(c)))
-      .map((c) => ({ id: idOf(c), remaining: Number(c.remainingSessions), total: Number(c.totalSessions), phone: "" }));
-    return [...local, ...remote];
-  } catch {
-    return local;
-  }
-}
-
-export function noteCreditUsed(creditId) {
-  writeCredits(readCredits().map((c) => (c.id === creditId ? { ...c, remaining: Math.max(0, c.remaining - 1) } : c)));
 }
 
 /* ------------------------------------------------------------------ */
@@ -475,31 +309,29 @@ async function fetchReviewsFromPlugin(client) {
 }
 
 export async function loadReviews() {
-  if (!hasBackend) return { items: fallbackReviews.items, demo: true };
+  if (!hasBackend) return { items: [] };
+  const client = await getBackend();
+  if (!client) return { items: [] };
+  let payload;
   try {
-    const client = await getBackend();
-    if (!client) return { items: fallbackReviews.items, demo: true };
-    let payload;
+    payload = await fetchReviewsFromPlugin(client);
+  } catch (pluginError) {
+    const status = statusOf(pluginError);
+    if (status !== 403 && status !== 404) throw pluginError;
     try {
-      payload = await fetchReviewsFromPlugin(client);
-    } catch (pluginError) {
-      const status = statusOf(pluginError);
-      if (status !== 403 && status !== 404) throw pluginError;
       payload = await client.entities.review.list("-created_at", 200);
+    } catch (entityError) {
+      if ([403, 404].includes(statusOf(entityError))) return { items: [] };
+      throw entityError;
     }
-    const rows = extractRows(payload);
-    const items = rows
-      .filter((row) => row?.active !== false && row?.approved !== false && row?.published !== false && row?.status !== "rejected" && row?.status !== "pending")
-      .sort((a, b) => new Date(b?.createdAt ?? 0).getTime() - new Date(a?.createdAt ?? 0).getTime())
-      .map(normalizeReview)
-      .filter((item) => item.text);
-    return { items, demo: false };
-  } catch (error) {
-    if (isUnreachable(error) || [401, 403, 404].includes(statusOf(error))) {
-      return { items: fallbackReviews.items, demo: true };
-    }
-    throw error;
   }
+  const rows = extractRows(payload);
+  const items = rows
+    .filter((row) => row?.active !== false && row?.approved !== false && row?.published !== false && row?.status !== "rejected" && row?.status !== "pending")
+    .sort((a, b) => new Date(b?.createdAt ?? 0).getTime() - new Date(a?.createdAt ?? 0).getTime())
+    .map(normalizeReview)
+    .filter((item) => item.text);
+  return { items };
 }
 
 export function normalizePortfolioItem(row) {
@@ -519,10 +351,10 @@ export function normalizePortfolioItem(row) {
 }
 
 export async function loadPortfolio() {
-  if (!hasBackend) return { items: [], demo: true };
+  if (!hasBackend) return { items: [] };
+  const client = await getBackend();
+  if (!client) return { items: [] };
   try {
-    const client = await getBackend();
-    if (!client) return { items: [], demo: true };
     const payload = await client.entities.portfolio.list("created_at", 200);
     const rows = extractRows(payload);
     const items = rows
@@ -530,11 +362,9 @@ export async function loadPortfolio() {
       .sort((a, b) => (Number(a?.sortOrder) || 0) - (Number(b?.sortOrder) || 0))
       .map(normalizePortfolioItem)
       .filter((item) => item.image);
-    return { items, demo: false };
+    return { items };
   } catch (error) {
-    if (isUnreachable(error) || [401, 403, 404].includes(statusOf(error))) {
-      return { items: [], demo: true };
-    }
+    if ([403, 404].includes(statusOf(error))) return { items: [] };
     throw error;
   }
 }
@@ -560,5 +390,34 @@ export function groupServices(services) {
   return [...groups.entries()].map(([name, items]) => ({ name, items }));
 }
 
-export const BOOKING_HORIZON_DAYS = seed.settings.horizonDays;
-export const CANCELLATION_POLICY = seed.settings.cancellationPolicyText;
+export async function loadBookingSettings() {
+  if (!hasBackend) return DEFAULT_SETTINGS;
+  try {
+    const row = await withBookingsFallback(
+      (client) => client.site.plugin("bookings").action("settings"),
+      async (client) => {
+        const list = await client.entities.booking_setting.list(undefined, 1);
+        return Array.isArray(list) ? list[0] : null;
+      },
+    );
+    const data = row?.settings ?? row;
+    if (!data || typeof data !== "object") return DEFAULT_SETTINGS;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...data,
+      horizonDays: Math.max(1, Number(data.horizonDays) || DEFAULT_SETTINGS.horizonDays),
+      cancellationPolicyText: data.cancellationPolicyText || DEFAULT_SETTINGS.cancellationPolicyText,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function useBookingSettings() {
+  return useQuery({
+    queryKey: ["salon", "settings"],
+    queryFn: loadBookingSettings,
+    staleTime: 60_000,
+    initialData: DEFAULT_SETTINGS,
+  });
+}

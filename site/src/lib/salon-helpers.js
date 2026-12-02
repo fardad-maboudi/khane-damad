@@ -1,7 +1,7 @@
-import { contact, loyalty, reviews, teamExtras } from "@/content/salon.js";
+import { contact, loyalty, teamExtras } from "@/content/salon.js";
 import { formatDateLong, formatTime, toEnDigits } from "@/lib/fa.js";
 
-export const averageRating = (items = reviews.items) =>
+export const averageRating = (items = []) =>
   items.length ? items.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / items.length : 5;
 
 export function specialtiesOf(barber, services = []) {

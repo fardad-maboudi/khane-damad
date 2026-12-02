@@ -295,7 +295,7 @@ export function ServicesTab() {
                 onChange={(val) => setForm({ ...form, packageEnabled: val })}
               />
               {form.packageEnabled ? (
-                <div className="grid gap-3 sm:grid-cols-4 pt-2">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 pt-2">
                   <Field label="نام پکیج" className="sm:col-span-2">
                     <input className={inputCls} value={form.packageName} onChange={(e) => setForm({ ...form, packageName: e.target.value })} />
                   </Field>
@@ -304,6 +304,9 @@ export function ServicesTab() {
                   </Field>
                   <Field label="قیمت پکیج">
                     <input type="number" dir="ltr" className={inputCls} value={form.packagePrice} onChange={(e) => setForm({ ...form, packagePrice: e.target.value })} />
+                  </Field>
+                  <Field label="اعتبار (روز)">
+                    <input type="number" min="1" dir="ltr" className={inputCls} value={form.packageValidityDays} onChange={(e) => setForm({ ...form, packageValidityDays: e.target.value })} />
                   </Field>
                 </div>
               ) : null}

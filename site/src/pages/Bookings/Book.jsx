@@ -116,7 +116,7 @@ export default function BookPage() {
             رزرو شما ثبت شد
           </h2>
           <p className="text-sm text-muted-foreground">
-            {confirmed.result?.booking?.status === 'pending'
+            {(confirmed.result?.booking?.status ?? confirmed.result?.status) === 'pending'
               ? 'نوبت در انتظار تأیید است.'
               : 'جزئیات و وضعیت رزرو در بخش رزروهای من در دسترس است.'}
           </p>
@@ -213,11 +213,13 @@ export default function BookPage() {
                         }}
                       >
                         <option value="">همه کارشناسان و فضاها</option>
-                        {(resources.data || []).map((row) => (
-                          <option key={idOf(row)} value={idOf(row)}>
-                            {row.name}
-                          </option>
-                        ))}
+                        {(resources.data || [])
+                          .filter((row) => !service?.resourceIds?.length || service.resourceIds.map(String).includes(idOf(row)))
+                          .map((row) => (
+                            <option key={idOf(row)} value={idOf(row)}>
+                              {row.name}
+                            </option>
+                          ))}
                       </select>
                     </label>
                   </QueryFeedback>

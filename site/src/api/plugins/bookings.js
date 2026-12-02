@@ -173,8 +173,8 @@ export function listAvailability(query = {}) {
       if (serviceId) filter.service = serviceId;
       if (resourceId) filter.resource = resourceId;
       const rows = Object.keys(filter).length
-        ? await client.entities.booking_slot.filter(filter, "startsAt", 1000)
-        : await client.entities.booking_slot.list("startsAt", 1000);
+        ? await client.entities.booking_slot.filter(filter, "startsAt", 5000)
+        : await client.entities.booking_slot.list("startsAt", 5000);
       const fromMs = from ? new Date(from).getTime() : -Infinity;
       const toMs = to ? new Date(to).getTime() : Infinity;
       return normalizeSlots(rows).filter((slot) => {
@@ -294,10 +294,12 @@ export function myCredits(query = {}) {
   return withBookingsFallback(
     (client) => client.bookings.listMyCredits(query, { session: readBookingSession() ?? undefined }),
     (client) => {
-      const filter = query?.phone ? { clientPhone: query.phone } : {};
-      return Object.keys(filter).length
-        ? client.entities.booking_credit.filter(filter, undefined, 100).then(asList)
-        : client.entities.booking_credit.list(undefined, 100).then(asList);
+      if (query?.phone) {
+        return client.entities.booking_credit.filter({ clientPhone: query.phone }, undefined, 100).then(asList);
+      }
+      const guestSession = readBookingSession();
+      if (!guestSession) return [];
+      return client.entities.booking_credit.filter({ clientId: guestSession }, undefined, 100).then(asList);
     },
   );
 }
@@ -345,13 +347,25 @@ export function bookEvent(input = {}) {
   const { eventId, ...rest } = input;
   return withBookingsFallback(
     (client) => client.bookings.bookEvent(eventId, rest, { session: readBookingSession() ?? undefined }),
-    (client) =>
-      client.entities.booking_event_registration.create({
+    async (client) => {
+      const seats = Math.max(1, Number(rest.seats ?? 1));
+      const ev = await client.entities.booking_event.get(eventId);
+      const remaining = Number(ev?.seatsRemaining ?? ev?.capacity ?? 0);
+      if (remaining < seats) {
+        throw Object.assign(new Error("ظرفیت این رویداد تکمیل شده است."), { status: 409 });
+      }
+      const reg = await client.entities.booking_event_registration.create({
         eventId,
         ...rest,
+        seats,
         status: "confirmed",
         sessionId: ensureGuestSession(),
-      }),
+      });
+      await client.entities.booking_event.update(eventId, {
+        seatsRemaining: Math.max(0, remaining - seats),
+      });
+      return reg;
+    },
   );
 }
 
@@ -371,13 +385,26 @@ export function cancelMyEventRegistration(id, reason) {
   return withBookingsFallback(
     (client) =>
       client.bookings.cancelEventRegistration(id, payload, { session: readBookingSession() ?? undefined }),
-    (client) =>
-      client.entities.booking_event_registration.update(id, {
+    async (client) => {
+      const updated = await client.entities.booking_event_registration.update(id, {
         status: "cancelled",
         cancelledReason: payload.reason || undefined,
         cancelledAt: new Date().toISOString(),
         cancelledBy: "customer",
-      }),
+      });
+      const eventId = idOf(updated?.eventId);
+      if (eventId) {
+        try {
+          const ev = await client.entities.booking_event.get(eventId);
+          const cap = Number(ev?.capacity ?? Infinity);
+          const restored = Math.min(cap, Number(ev?.seatsRemaining ?? 0) + Math.max(1, Number(updated?.seats ?? 1)));
+          await client.entities.booking_event.update(eventId, { seatsRemaining: restored });
+        } catch {
+          // Ignore if event was removed.
+        }
+      }
+      return updated;
+    },
   );
 }
 

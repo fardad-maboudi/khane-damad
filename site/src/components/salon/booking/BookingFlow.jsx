@@ -5,8 +5,6 @@ import { CalendarPlus, Check, ChevronRight, Clock, Phone, User, Scissors, Sparkl
 import { Btn, EmptyState, ErrorState, Photo, Spinner, WhatsappIcon } from "@/components/salon/ui.jsx";
 import { contact, loyalty } from "@/content/salon.js";
 import {
-  BOOKING_HORIZON_DAYS,
-  CANCELLATION_POLICY,
   PERIOD_LABELS,
   createAppointment,
   groupServices,
@@ -15,6 +13,7 @@ import {
   loadRangeSlots,
   readRecentBookings,
   timePeriod,
+  useBookingSettings,
   useCatalog,
 } from "@/lib/salon-api.js";
 import { addDays, dateChip, downloadIcs, formatDateLong, formatDuration, formatPrice, formatTime, googleCalendarUrl, normalizeMobile, toFa, toFaDigits, todayKey } from "@/lib/fa.js";
@@ -148,6 +147,9 @@ export default function BookingFlow() {
   const client = useQueryClient();
   const catalogQuery = useCatalog();
   const catalog = catalogQuery.data;
+  const settingsQuery = useBookingSettings();
+  const horizonDays = settingsQuery.data.horizonDays;
+  const cancellationPolicy = settingsQuery.data.cancellationPolicyText;
   const [step, setStep] = useState(0);
   const [serviceId, setServiceId] = useState(null);
   const [barberId, setBarberId] = useState("any");
@@ -160,14 +162,16 @@ export default function BookingFlow() {
   const [notice, setNotice] = useState(null);
   const [result, setResult] = useState(null);
   const headingRef = useRef(null);
-  const appliedParams = useRef(false);
+  const appliedParams = useRef("");
 
   // Deep links from the services / team pages: ?service=<id|name>&barber=<id>
+  const paramsKey = params.toString();
   useEffect(() => {
-    if (!catalog || appliedParams.current) return;
-    appliedParams.current = true;
+    if (!catalog || appliedParams.current === paramsKey) return;
+    appliedParams.current = paramsKey;
     const wantedService = params.get("service");
     const wantedBarber = params.get("barber");
+    if (!wantedService && !wantedBarber) return;
     const validBarber = wantedBarber && catalog.barbers.some((b) => b.id === wantedBarber) ? wantedBarber : null;
     const matchedService = wantedService ? catalog.services.find((s) => s.id === wantedService || s.name === wantedService) : null;
 
@@ -182,7 +186,7 @@ export default function BookingFlow() {
         setStep(1);
       }
     }
-  }, [catalog, params]);
+  }, [catalog, params, paramsKey]);
 
   const initialMount = useRef(true);
   useEffect(() => {
@@ -202,11 +206,11 @@ export default function BookingFlow() {
   const barber = (service ? allowed.find((b) => b.id === barberId) : preselectedBarber) ?? null;
   const barberIds = barberId === "any" ? allowed.map((b) => b.id) : [barberId];
 
-  const days = useMemo(() => Array.from({ length: BOOKING_HORIZON_DAYS }, (_, i) => addDays(todayKey(), i)), []);
+  const days = useMemo(() => Array.from({ length: horizonDays }, (_, i) => addDays(todayKey(), i)), [horizonDays]);
 
   const range = useQuery({
-    queryKey: ["salon", "range", serviceId, barberId],
-    queryFn: () => loadRangeSlots({ serviceId, resourceId: barberId === "any" ? undefined : barberId, days: BOOKING_HORIZON_DAYS }, catalog),
+    queryKey: ["salon", "range", serviceId, barberId, horizonDays],
+    queryFn: () => loadRangeSlots({ serviceId, resourceId: barberId === "any" ? undefined : barberId, days: horizonDays }, catalog),
     enabled: Boolean(catalog && service && step === 2),
     refetchOnWindowFocus: true,
   });
@@ -226,12 +230,15 @@ export default function BookingFlow() {
     refetchOnWindowFocus: true,
   });
 
+  const normalizedPhone = normalizeMobile(details.phone);
   const credits = useQuery({
-    queryKey: ["salon", "credits", serviceId],
-    queryFn: () => loadMyCredits(serviceId),
+    queryKey: ["salon", "credits", serviceId, normalizedPhone],
+    queryFn: () => loadMyCredits(serviceId, normalizedPhone),
     enabled: Boolean(catalog && service && step >= 3),
   });
-  const credit = credits.data?.find((c) => !c.phone || c.phone === normalizeMobile(details.phone)) ?? credits.data?.[0] ?? null;
+  const credit =
+    credits.data?.find((c) => !c.phone || (normalizedPhone && c.phone === normalizedPhone)) ??
+    null;
 
   const chosenBarber = chosen ? catalog?.barbers.find((b) => b.id === chosen.option.barberId) : null;
 
@@ -617,7 +624,7 @@ export default function BookingFlow() {
                     {credit && details.useCredit ? <Row k="شیوه تسویه" v="کسر از اعتبار بسته چندجلسه‌ای" /> : null}
                   </dl>
                 </div>
-                <p className="mt-4 rounded-2xl border border-forest-700/20 bg-forest-50 px-5 py-3.5 text-sm leading-7 text-forest-900">{CANCELLATION_POLICY}</p>
+                <p className="mt-4 rounded-2xl border border-forest-700/20 bg-forest-50 px-5 py-3.5 text-sm leading-7 text-forest-900">{cancellationPolicy}</p>
                 {submitError ? <p role="alert" className="mt-4 rounded-xl border border-danger-600/30 bg-danger-50 px-4 py-3 text-sm text-danger-900">{submitError}</p> : null}
                 <div className="mt-6 flex flex-wrap items-center gap-4">
                   <Btn size="lg" onClick={confirm} disabled={submitting} aria-busy={submitting}>

@@ -1,0 +1,52 @@
+[
+  {
+    "name": "review",
+    "schemaDefinition": {
+      "label": "نظرات مشتریان",
+      "description": "دیدگاه‌ها و امتیازهای مشتریان درباره خدمات سالن",
+      "required": [
+        "name",
+        "rating",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "label": "نام مشتری",
+          "description": "نام نمایشی مشتری روی کارت نظر",
+          "minLength": 1
+        },
+        "rating": {
+          "type": "number",
+          "label": "امتیاز",
+          "description": "امتیاز از ۱ تا ۵ ستاره",
+          "min": 1,
+          "max": 5,
+          "default": 5
+        },
+        "service": {
+          "type": "string",
+          "label": "خدمت",
+          "description": "نام خدمت یا پکیجی که مشتری دریافت کرده است"
+        },
+        "text": {
+          "type": "string",
+          "label": "متن نظر",
+          "description": "تجربه و دیدگاه مشتری",
+          "minLength": 1
+        },
+        "date": {
+          "type": "string",
+          "label": "تاریخ نمایشی",
+          "description": "مثال: مهر ۱۴۰۵ (در صورت خالی بودن از تاریخ ثبت استفاده می‌شود)"
+        },
+        "active": {
+          "type": "boolean",
+          "label": "فعال",
+          "description": "آیا این نظر در سایت نمایش داده شود",
+          "default": true
+        }
+      }
+    }
+  }
+]

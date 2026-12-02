@@ -76,11 +76,7 @@ export default function AdminDashboard() {
               <div className="flex items-center gap-2.5 text-sm font-bold text-forest-900">
                 <ShieldCheck className="size-4 text-brass-600" aria-hidden />
                 <span>{member?.name || "مدیر استودیو"}</span>
-                {member?.demo ? (
-                  <span className="rounded-full bg-brass-200 px-2.5 py-0.5 text-[0.7rem] font-bold text-brass-800">حالت پیش‌نمایش</span>
-                ) : (
-                  <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-[0.7rem] font-bold text-forest-800">متصل به Joorchin</span>
-                )}
+                <span className="rounded-full bg-forest-100 px-2.5 py-0.5 text-[0.7rem] font-bold text-forest-800">متصل به Joorchin</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Btn to="/salon/appointments" variant="outline" size="sm">نمای سریع نوبت‌ها</Btn>
