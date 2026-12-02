@@ -20,13 +20,13 @@ import { Btn, Container, EmptyState, Spinner } from "@/components/salon/ui.jsx";
 import { PageHero } from "@/components/salon/sections.jsx";
 import { canManageBookings, getMyMembership } from "@/api/backoffice/team";
 import { cn } from "@/lib/utils";
-import BookingsTab from "./tabs/BookingsTab.jsx";
-import { ResourcesTab, ServicesTab } from "./tabs/CatalogTabs.jsx";
-import { SchedulesTab, SlotsTab, TimeoffTab } from "./tabs/ScheduleTabs.jsx";
-import { ClientsTab, CreditsTab } from "./tabs/CrmTabs.jsx";
-import { EventsTab, SettingsTab } from "./tabs/EventsAndSettingsTabs.jsx";
-import { PortfolioTab } from "./tabs/PortfolioTab.jsx";
-import { ReviewsTab } from "./tabs/ReviewsTab.jsx";
+import BookingsTab from "@/components/admin/tabs/BookingsTab.jsx";
+import { ResourcesTab, ServicesTab } from "@/components/admin/tabs/CatalogTabs.jsx";
+import { SchedulesTab, SlotsTab, TimeoffTab } from "@/components/admin/tabs/ScheduleTabs.jsx";
+import { ClientsTab, CreditsTab } from "@/components/admin/tabs/CrmTabs.jsx";
+import { EventsTab, SettingsTab } from "@/components/admin/tabs/EventsAndSettingsTabs.jsx";
+import { PortfolioTab } from "@/components/admin/tabs/PortfolioTab.jsx";
+import { ReviewsTab } from "@/components/admin/tabs/ReviewsTab.jsx";
 
 const TABS = [
   { id: "bookings", label: "نوبت‌ها", icon: CalendarCheck2, component: BookingsTab },
