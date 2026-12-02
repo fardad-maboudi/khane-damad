@@ -6,8 +6,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    path.resolve(__dirname, './site/index.html'),
-    path.resolve(__dirname, './site/src/**/*.{js,jsx,ts,tsx}'),
+    path.resolve(__dirname, './index.html'),
+    path.resolve(__dirname, './src/**/*.{js,jsx,ts,tsx}'),
   ],
   theme: {
     extend: {
