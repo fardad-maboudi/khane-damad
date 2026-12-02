@@ -312,25 +312,42 @@ export async function loadReviews() {
   if (!hasBackend) return { items: [] };
   const client = await getBackend();
   if (!client) return { items: [] };
-  let payload;
-  try {
-    payload = await fetchReviewsFromPlugin(client);
-  } catch (pluginError) {
-    const status = statusOf(pluginError);
-    if (status !== 403 && status !== 404) throw pluginError;
-    try {
-      payload = await client.entities.review.list("-created_at", 200);
-    } catch (entityError) {
-      if ([403, 404].includes(statusOf(entityError))) return { items: [] };
-      throw entityError;
+
+  const [pluginRes, entityRes] = await Promise.allSettled([
+    fetchReviewsFromPlugin(client),
+    client.entities.review.list("-created_at", 200),
+  ]);
+
+  const rows = [];
+  if (pluginRes.status === "fulfilled") {
+    rows.push(...extractRows(pluginRes.value));
+  } else {
+    const status = statusOf(pluginRes.reason);
+    if (![400, 401, 403, 404, 405].includes(status) && entityRes.status !== "fulfilled") {
+      throw pluginRes.reason;
     }
   }
-  const rows = extractRows(payload);
+
+  if (entityRes.status === "fulfilled") {
+    rows.push(...extractRows(entityRes.value));
+  } else if (pluginRes.status !== "fulfilled") {
+    const status = statusOf(entityRes.reason);
+    if (![403, 404].includes(status)) {
+      throw entityRes.reason;
+    }
+  }
+
+  const seen = new Set();
   const items = rows
     .filter((row) => row?.active !== false && row?.approved !== false && row?.published !== false && row?.status !== "rejected" && row?.status !== "pending")
     .sort((a, b) => new Date(b?.createdAt ?? 0).getTime() - new Date(a?.createdAt ?? 0).getTime())
     .map(normalizeReview)
-    .filter((item) => item.text);
+    .filter((item) => {
+      if (!item.text) return false;
+      if (item.id && seen.has(item.id)) return false;
+      if (item.id) seen.add(item.id);
+      return true;
+    });
   return { items };
 }
 
