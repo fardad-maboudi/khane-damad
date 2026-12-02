@@ -11,7 +11,7 @@
  * (network error or 502/503/504). Any other failure is surfaced to the visitor.
  */
 import { useQuery } from "@tanstack/react-query";
-import { getBackend, hasBackend, statusOf } from "@/api/joorchin.js";
+import { APP_ID, getBackend, hasBackend, statusOf } from "@/api/joorchin.js";
 import { listServices, listResources, listAvailability, bookSlot, myCredits, purchaseServicePackage } from "@/api/plugins/bookings";
 import { reviews as fallbackReviews } from "@/content/salon.js";
 import seed from "@/seed/khane-damad.seed.json";
@@ -446,12 +446,13 @@ let reviewsRouteWinner = null;
 
 async function fetchReviewsFromPlugin(client) {
   const plugin = client.site.plugin("reviews");
+  const targetId = APP_ID || "salon";
   const routes = [
-    { name: "action:reviews", run: () => plugin.action("reviews", { query: { limit: 200 } }) },
+    { name: "action:reviews", run: () => plugin.action("reviews", { query: { targetId, limit: 200 } }) },
     { name: "records:review", run: () => plugin.records("review").list({ limit: 200 }) },
     { name: "records:reviews", run: () => plugin.records("reviews").list({ limit: 200 }) },
-    { name: "action:list", run: () => plugin.action("list", { query: { limit: 200 } }) },
-    { name: "action:root", run: () => plugin.action("", { query: { limit: 200 } }) },
+    { name: "action:list", run: () => plugin.action("list", { query: { targetId, limit: 200 } }) },
+    { name: "action:root", run: () => plugin.action("", { query: { targetId, limit: 200 } }) },
   ];
   const ordered = reviewsRouteWinner
     ? [...routes].sort((a, b) => (a.name === reviewsRouteWinner ? -1 : b.name === reviewsRouteWinner ? 1 : 0))
